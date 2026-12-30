@@ -9,9 +9,9 @@ type Props = { p: Land; so: boolean; apply: (v: Partial<Land>) => void };
 export function Gallery({ p, apply, so }: Props) {
   return (
     <>
-      {["Houses", "Apartments"].map((name, i) => (
+      {["Houses", "Apartments", "Towers"].map((name, i) => (
         <div key={name}>
-          <h3>{so ? ["Guryo", "Dabaqyo"][i] : name}</h3>
+          <h3>{so ? ["Guryo", "Dabaqyo", "Daaro"][i] : name}</h3>
           <div className="catalog">
             {designs.map(
               (v, j) =>

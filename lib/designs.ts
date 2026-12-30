@@ -49,6 +49,18 @@ export const designs = [
     detail: "Charcoal fins and gold vertical screens",
     accent: "#32353c",
   },
+  {
+    name: "Dahab Tower",
+    floors: 20,
+    detail: "Curved blue curtain walls, twin wings and a shared podium",
+    accent: "#3377a1",
+  },
+  {
+    name: "Cadani Tower 2",
+    floors: 12,
+    detail: "White and silver apartment block, corner balconies and red fins",
+    accent: "#a12b32",
+  },
 ] as const;
 export const names = [
   "Bedroom",

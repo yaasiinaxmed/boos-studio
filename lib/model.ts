@@ -191,7 +191,167 @@ export function model(p: Land, sun: boolean) {
     const trim = p.material.startsWith("Slate") ? "#c79968" : wood;
     const X = x + h / 2,
       Z = z + d / 2;
-    if (p.style !== 0) {
+    if (p.style === 8) {
+      const band = p.material.startsWith("Slate") ? "#546479" : base;
+      function wing(
+        cx: number,
+        cz: number,
+        w: number,
+        depth: number,
+        start: number,
+        end: number,
+      ) {
+        const r = Math.min(w, depth) * 0.32;
+        function slab(y: number, height: number, extra: number, color: string) {
+          const a = w / 2 + extra,
+            b = depth / 2 + extra,
+            t = r + extra;
+          const s = new T.Shape();
+          s.moveTo(-a + t, -b);
+          s.lineTo(a - t, -b);
+          s.absarc(a - t, -b + t, t, -Math.PI / 2, 0, false);
+          s.lineTo(a, b - t);
+          s.absarc(a - t, b - t, t, 0, Math.PI / 2, false);
+          s.lineTo(-a + t, b);
+          s.absarc(-a + t, b - t, t, Math.PI / 2, Math.PI, false);
+          s.lineTo(-a, -b + t);
+          s.absarc(-a + t, -b + t, t, Math.PI, Math.PI * 1.5, false);
+          add(
+            new T.ExtrudeGeometry(s, {
+              depth: height,
+              bevelEnabled: false,
+              curveSegments: 5,
+            }).rotateX(-Math.PI / 2),
+            color,
+            cx,
+            y,
+            cz,
+          );
+        }
+        for (let i = start; i < end; i++) {
+          const y = i * 3.2;
+          slab(y, 3.18, 0, sun ? (i < 4 ? "#739bac" : "#3377a1") : "#2f506b");
+          slab(y + 2.92, 0.28, 0.33, band);
+          slab(y + 0.09, 0.21, 0.04, "#193b56");
+          for (const side of [-1, 1]) {
+            for (const axis of [0, 1]) {
+              const len = (axis ? depth : w) - 2 * r,
+                n = Math.ceil(len / 1.25);
+              for (let j = 0; j <= n; j++) {
+                const along = len * (j / n - 0.5),
+                  out = side * ((axis ? w : depth) / 2 + 0.02);
+                box(
+                  cx + (axis ? out : along),
+                  y + 1.55,
+                  cz + (axis ? along : out),
+                  0.06,
+                  2.78,
+                  0.06,
+                  "#bcd6e5",
+                );
+                if (j < n && (i + j) % 3 === 0)
+                  box(
+                    cx + (axis ? out : along + len / n / 2),
+                    y + 1.93,
+                    cz + (axis ? along + len / n / 2 : out),
+                    axis ? 0.04 : (len / n) * 0.7,
+                    0.92,
+                    axis ? (len / n) * 0.7 : 0.04,
+                    sun ? "#163852" : "#ffd98e",
+                  );
+              }
+            }
+            for (const sign of [-1, 1])
+              for (let j = 1; j < 5; j++) {
+                const a = (j * Math.PI) / 10;
+                box(
+                  cx + side * (w / 2 - r + Math.cos(a) * r),
+                  y + 1.5,
+                  cz + sign * (depth / 2 - r + Math.sin(a) * r),
+                  0.048,
+                  2.9,
+                  0.048,
+                  "#acc9d8",
+                );
+              }
+          }
+        }
+        slab(end * 3.2, 0.5, 0.32, band);
+      }
+      const podium = Math.min(4, Math.floor(p.floors / 3));
+      if (podium) wing(X, Z, h, d, 0, podium);
+      wing(x + h * 0.32, z + d * 0.32, h * 0.64, d * 0.64, podium, p.floors);
+      wing(x + h * 0.743, z + d * 0.51, h * 0.514, d * 0.98, podium, p.floors);
+      box(X, 1.32, z + d + 0.07, h * 0.23, 2.64, 0.18, dark);
+      box(X, 2.7, z + d + 0.48, h * 0.31, 0.14, 1.15, band);
+    } else if (p.style === 9) {
+      const red = "#a12b32",
+        silver = "#8794a1",
+        roof = p.floors * 3.2;
+      for (let i = 0; i < p.floors; i++) {
+        const y = i * 3.2;
+        box(X, y + 1.6, Z, h, 3.2, d, i ? base : dark);
+        box(X, y + 3, Z, h + 0.45, 0.42, d + 0.45, white);
+        for (const s of [-1, 1])
+          for (const axis of [0, 1]) {
+            const len = axis ? d : h,
+              n = axis ? 3 : 5;
+            function face(
+              t: number,
+              Y: number,
+              out: number,
+              w: number,
+              b: number,
+              depth: number,
+              col: string,
+            ) {
+              const v = s * ((axis ? h : d) / 2 + out);
+              box(
+                X + (axis ? v : t),
+                y + Y,
+                Z + (axis ? t : v),
+                axis ? depth : w,
+                b,
+                axis ? w : depth,
+                col,
+              );
+            }
+            for (let j = 0; j < n; j++) {
+              const a = len * ((j + 0.5) / n - 0.5),
+                b = len / n;
+              face(
+                a,
+                1.5,
+                0.06,
+                b * 0.65,
+                i ? 1.55 : 2.67,
+                0.15,
+                sun ? "#2e4258" : glass,
+              );
+              for (const m of [-1, 0, 1])
+                face(a + m * b * 0.31, 1.5, 0.15, 0.06, 1.58, 0.06, white);
+              face(a, 1.93, 0.15, b * 0.66, 0.065, 0.06, white);
+              if (j === 0 || j === n - 1) {
+                face(a, 0.19, 0.35, b, 0.32, 0.84, white);
+                face(a, 0.68, 0.73, b * 0.9, 0.67, 0.065, silver);
+                face(a, 1.03, 0.73, b, 0.06, 0.09, dark);
+              }
+            }
+            face(len * (0.5 - 1 / n), 1.6, 0.28, 0.19, 3.2, 0.68, red);
+            face(-len * (0.5 - 1 / n), 1.6, 0.18, 0.19, 3.2, 0.44, silver);
+          }
+      }
+      box(X, roof + 1, Z, h * 0.25, 2, d * 0.36, base);
+      add(
+        new T.ConeGeometry(1, 0.8, 4)
+          .rotateY(Math.PI / 4)
+          .scale(h * 0.22, 1, d * 0.3),
+        red,
+        X,
+        roof + 2.35,
+        Z,
+      );
+    } else if (p.style !== 0) {
       const style = p.style,
         accent = designs[style].accent,
         roof = 3.2 * p.floors,

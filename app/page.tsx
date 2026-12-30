@@ -34,6 +34,8 @@ import { prompt } from "@/lib/prompts";
 import Scene from "@/components/Scene";
 import { Gallery, Planner } from "@/components/Planner";
 import { designs } from "@/lib/designs";
+import Walk from "@/components/Walk";
+import { DoorOpen } from "lucide-react";
 import Plan from "@/components/Plan";
 function download(name: string, data: string) {
   const link = document.createElement("a");
@@ -312,7 +314,7 @@ export default function Page() {
                   index={p.floors - 1}
                   change={(i) => edit({ floors: i + 1 })}
                   options={Array.from(
-                    { length: p.style >= 4 ? 15 : 4 },
+                    { length: p.style >= 8 ? 25 : p.style >= 4 ? 15 : 4 },
                     (_, i) =>
                       i
                         ? i + 1 + " " + t("floors", "dabaq") + " (G+" + i + ")"
@@ -414,6 +416,7 @@ export default function Page() {
             [
               ["3D View", Box],
               ["2D Plan", PenTool],
+              ["Walk inside", DoorOpen],
             ] as const
           ).map(([s, I], i) => (
             <button
@@ -426,7 +429,9 @@ export default function Page() {
             </button>
           ))}
         </div>
-        {view ? (
+        {view === 2 ? (
+          <Walk p={p} so={so} report={report} />
+        ) : view ? (
           <Plan so={so} key={view} p={p} edit={edit} />
         ) : (
           <Scene
@@ -613,7 +618,7 @@ export default function Page() {
                     <button
                       className="analysis"
                       onClick={() => {
-                        if (view) {
+                        if (view === 1) {
                           const svg = document
                             .querySelector(".plan")!
                             .cloneNode(true) as SVGSVGElement;
@@ -632,7 +637,7 @@ export default function Page() {
                         }
                       }}
                     >
-                      Download {view ? "SVG drawing" : "3D render PNG"}
+                      Download {view === 1 ? "SVG drawing" : "3D render PNG"}
                     </button>
                   </>
                 ) : (

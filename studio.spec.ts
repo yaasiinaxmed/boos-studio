@@ -148,3 +148,66 @@ test("custom menus and room editing", async ({ page }) => {
   await hand.click();
   await expect(hand).toHaveCount(0);
 });
+import { floorRooms, interior } from "./lib/interior";
+test("doors connect neighboring rooms within a home", () => {
+  const rooms = floorRooms(initial, 0, false);
+  const { mesh, canWalk } = interior(rooms, 0);
+  const a = rooms[0];
+  expect(canWalk(a.x + a.w, a.z + a.d / 2)).toBeTruthy();
+  expect(canWalk(a.x + a.w, a.z + 0.4)).toBeFalsy();
+  mesh.geometry.dispose();
+  mesh.material.dispose();
+  const custom = floorRooms(
+    {
+      ...initial,
+      drawings: [{ kind: "Room", a: [1, 1], b: [3, 4], name: "Store" }],
+    },
+    0,
+    false,
+  );
+  expect(custom.at(-1)?.name).toBe("Store");
+});
+test("walk through both towers and enter another apartment", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("http://localhost:3150");
+  for (const name of ["Dahab Tower", "Cadani Tower 2"]) {
+    await page.getByText("Choose a design").click();
+    await page.locator(".catalog").getByText(name, { exact: true }).click();
+    await expect(page.locator("canvas")).toBeVisible();
+    await page.getByText("Walk inside").click();
+    await expect(page.locator(".walk canvas")).toBeVisible();
+    await page.getByLabel("View floor").click();
+    await page
+      .getByRole("option", {
+        name: name === "Dahab Tower" ? "Floor 20" : "Floor 12",
+        exact: true,
+      })
+      .click();
+    await page.getByLabel("Enter room").click();
+    await page
+      .getByRole("option", { name: "B · Bedroom 2", exact: true })
+      .click();
+    await expect(page.getByLabel("Enter room")).toContainText("Bedroom 2");
+    const marker = page.locator(".walkmap g");
+    const before = await marker.getAttribute("transform");
+    await page.keyboard.down("w");
+    await expect(marker).not.toHaveAttribute("transform", before!);
+    await page.keyboard.up("w");
+    await page.locator(".walkmap rect").first().click();
+    await expect(page.getByLabel("Enter room")).toContainText(
+      "A · Living room",
+    );
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  const b = await page.getByLabel("Forward").boundingBox();
+  await page.mouse.move(b!.x + 10, b!.y + 10);
+  const marker = page.locator(".walkmap g"),
+    before = await marker.getAttribute("transform");
+  await page.mouse.down();
+  await expect(marker).not.toHaveAttribute("transform", before!);
+  await page.mouse.up();
+  expect(errors).toEqual([]);
+});
