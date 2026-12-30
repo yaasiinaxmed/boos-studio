@@ -6,28 +6,48 @@ import {
   ArrowUp,
   ArrowDown,
   LocateFixed,
+  Pencil,
 } from "lucide-react";
 import { floorRooms, interior } from "@/lib/interior";
+import { Openings } from "./Blueprint";
 import { fmt } from "@/lib/calc";
 import type { Land } from "@/types/land";
 import { Level } from "./Planner";
+import { RoomDialog, roomPatch, type Area } from "./RoomEditor";
 import Choice from "./Choice";
 
 export default function Walk({
   p,
   so,
   report,
+  edit,
+  level,
+  setFloor,
 }: {
+  edit: (v: Partial<Land>) => void;
+  level: number;
+  setFloor: (n: number) => void;
   p: Land;
   so: boolean;
   report: (a: string) => void;
 }) {
-  const [floor, setFloor] = useState(0),
-    level = Math.min(floor, p.floors - 1);
+  const [editing, select] = useState<Area>();
+  const resume = useRef("");
   const rooms = useMemo(() => floorRooms(p, level, so), [p, level, so]);
+  const core = rooms.findIndex((r) => r.key === "core"),
+    landing = rooms.findIndex((r) => r.key === "landing");
+  const arriving = useRef(false);
+  function travel(to: number) {
+    if (to < 0 || to >= p.floors || to === level) return;
+    arriving.current = true;
+    setFloor(to);
+  }
   const [current, setCurrent] = useState(0),
     index = Math.min(current, rooms.length - 1),
     room = rooms[index];
+  const hall = rooms.findIndex(
+    (r) => r.kind === "hall" && r.unit === Math.max(0, room?.unit ?? 0),
+  );
   const host = useRef<HTMLDivElement>(null),
     marker = useRef<SVGGElement>(null);
   const jump = useRef((i: number) => {}),
@@ -117,12 +137,40 @@ export default function Walk({
       if (!r) return;
       active = i;
       setCurrent(i);
-      cam.position.set(r.x + r.w * 0.5, 1.6, r.z + r.d * 0.68);
+      cam.position.set(
+        r.x + r.w * 0.5,
+        1.6,
+        r.z +
+          r.d *
+            (r.kind === "stairs" || r.kind === "lift"
+              ? 0.19
+              : r.kind
+                ? 0.5
+                : 0.68),
+      );
       yaw = r.w > r.d * 1.5 ? 0.75 : -0.48;
+      if (r.kind)
+        yaw =
+          r.kind === "corridor" && r.w > r.d
+            ? -Math.PI / 2
+            : r.key === "landing"
+              ? Math.PI
+              : 0;
+      if (r.kind === "lift" || r.kind === "stairs") yaw = Math.PI;
+      if (r.key === "landing") {
+        cam.position.z = r.z + r.d - Math.min(0.95, r.d * 0.5);
+        yaw = 0;
+      }
+      if (r.kind === "hall") cam.position.z = r.z + r.d * 0.88;
       pitch = -0.1;
       draw();
     };
-    jump.current(0);
+    const previous = rooms.findIndex((r) => r.key === resume.current);
+    jump.current(
+      arriving.current && landing >= 0 ? landing : Math.max(0, previous),
+    );
+    resume.current = "";
+    arriving.current = false;
     const ro = new ResizeObserver(resize);
     ro.observe(el);
     resize();
@@ -228,12 +276,24 @@ export default function Walk({
   }, [rooms, level, report]);
   return (
     <>
+      {editing && (
+        <RoomDialog
+          p={p}
+          area={editing}
+          close={() => select(undefined)}
+          save={(v, balanced) => {
+            resume.current = editing.key;
+            edit(roomPatch(p, editing, v, balanced));
+            select(undefined);
+          }}
+        />
+      )}
       <div ref={host} className="walk" />
       {failed && (
         <div className="float center">Enable WebGL to walk inside.</div>
       )}
       <div className="float destination">
-        <Level p={p} level={level} set={setFloor} />
+        <Level p={p} level={level} set={travel} />
         {room && (
           <>
             <Choice
@@ -242,12 +302,62 @@ export default function Walk({
               index={index}
               change={(i) => jump.current(i)}
             />
+            {room.type >= 0 && (
+              <button
+                aria-label="Edit this room"
+                title="Edit this room"
+                onClick={() => select(room)}
+              >
+                <Pencil />
+              </button>
+            )}
             <button title="Center in room" onClick={() => jump.current(index)}>
               <LocateFixed />
             </button>
           </>
         )}
       </div>
+      {(core >= 0 || hall >= 0) && (
+        <div className="float travel">
+          {hall >= 0 && index !== core && index !== landing && (
+            <button
+              className={index === hall ? "active" : ""}
+              onClick={() => jump.current(hall)}
+            >
+              {rooms[hall].name}
+            </button>
+          )}
+          {core >= 0 && (
+            <button
+              className={index === core ? "active" : ""}
+              onClick={() => jump.current(core)}
+            >
+              {rooms[core].name}
+            </button>
+          )}
+          {(index === core || index === landing) && (
+            <>
+              <button
+                aria-label="Floor down"
+                disabled={level === 0}
+                onClick={() => travel(level - 1)}
+              >
+                <ArrowDown />
+              </button>
+              <strong>
+                {level + 1} / {p.floors}
+              </strong>
+              <button
+                aria-label="Floor up"
+                disabled={level === p.floors - 1}
+                onClick={() => travel(level + 1)}
+              >
+                <ArrowUp />
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {room ? (
         <>
           <div className="walkmap float">
@@ -267,7 +377,8 @@ export default function Walk({
                   <title>{labels[i]}</title>
                 </rect>
               ))}
-              <g ref={marker} pointerEvents="none">
+              <Openings spaces={rooms} mini />
+              <g data-walker="" ref={marker} pointerEvents="none">
                 <path
                   d="M0 -1.15L.7 .7 0 .45 -.7 .7Z"
                   fill="#1547c9"

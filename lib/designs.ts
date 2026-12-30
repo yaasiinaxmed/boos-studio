@@ -153,37 +153,120 @@ export function preset(style: number) {
           : "Ivory plaster & teak",
   };
 }
-// Place apartments into the occupied quadrants of the Dahab floor plate.
-export function unitBox(p: Land, level: number, unit: number) {
-  const c = calc(p);
-  if (p.style !== 8 || p.units < 3)
-    return {
-      x: c.x + (unit * c.h) / p.units,
-      z: c.z,
-      w: c.h / p.units,
-      d: c.d,
-    };
-  const upper = level >= 5;
-  const north = upper ? Math.round((p.units * 2) / 3) : Math.ceil(p.units / 2);
-  const lower = unit >= north;
-  const index = lower ? unit - north : unit;
-  const count = lower ? p.units - north : north;
-  const span = lower && upper ? c.h / 2 : c.h;
-  const rows = count >= 4 && span / count < c.d / 4 ? 2 : 1;
-  const mid = Math.ceil(count / rows);
-  const second = index >= mid;
-  const cols = second ? count - mid : mid;
-  const w = span / cols,
-    d = c.d / (2 * rows);
-  return {
-    x: c.x + c.h - span + (second ? index - mid : index) * w,
-    z: c.z + (lower ? c.d / 2 : 0) + (second ? d : 0),
-    w,
-    d,
-  };
+export type Rect = { x: number; z: number; w: number; d: number };
+export type Passage = Rect & {
+  kind: "hall" | "corridor" | "lift" | "stairs";
+  key: string;
+  unit: number;
+};
+export function accessType(p: Land) {
+  return p.floors === 1
+    ? "none"
+    : (p.access ?? (apartment(p.style) ? "lift" : "stairs"));
 }
-export function layout(p: Land, level: number) {
-  const apt = apartment(p.style);
+function floorPlate(p: Land, level: number) {
+  const c = calc(p),
+    apt = apartment(p.style),
+    access = accessType(p),
+    multi = access !== "none";
+  const passages: Passage[] = [];
+  const units: Rect[] = [];
+  const wings = p.style === 8 && p.units >= 3;
+  const upper = wings && level >= 5;
+  const core =
+    multi || wings
+      ? Math.min(access === "stairs" ? 1.45 : 1.9, c.h * (wings ? 0.15 : 0.21))
+      : 0;
+  if (core) {
+    const x = c.x + c.h - core,
+      depth = multi
+        ? Math.min(access === "lift" ? 2.1 : 3, c.d * (wings ? 0.18 : 0.36))
+        : 0;
+    if (multi)
+      passages.push({
+        kind: access,
+        key: "core",
+        unit: -2,
+        x,
+        z: c.z + c.d - depth,
+        w: core,
+        d: depth,
+      });
+    passages.push({
+      kind: "corridor",
+      key: "landing",
+      unit: -2,
+      x,
+      z: c.z,
+      w: core,
+      d: c.d - depth,
+    });
+  }
+  function band(x: number, z: number, w: number, d: number, n: number) {
+    const access =
+      apt || multi ? Math.min(p.corridorWidth ?? 1.65, d * 0.32) : 0;
+    if (access)
+      passages.push({
+        kind: "corridor",
+        key: "corridor-" + units.length,
+        unit: -2,
+        x,
+        z,
+        w,
+        d: access,
+      });
+    for (let i = 0; i < n; i++)
+      units.push({
+        x: x + (i * w) / n,
+        z: z + access,
+        w: w / n,
+        d: d - access,
+      });
+  }
+  if (wings) {
+    const north = upper
+      ? Math.round((p.units * 2) / 3)
+      : Math.ceil(p.units / 2);
+    for (const lower of [false, true]) {
+      const n = lower ? p.units - north : north;
+      const offset = lower && upper ? c.h / 2 : 0;
+      const w = c.h - offset - core,
+        z = c.z + (lower ? c.d / 2 : 0);
+      const rows = n >= 4 && w / n < c.d / 4 ? 2 : 1,
+        first = Math.ceil(n / rows);
+      band(c.x + offset, z, w, c.d / (2 * rows), first);
+      if (rows === 2) band(c.x + offset, z + c.d / 4, w, c.d / 4, n - first);
+    }
+  } else band(c.x, c.z, c.h - core, c.d, p.units);
+  return { units, passages };
+}
+export function unitBox(p: Land, level: number, unit: number) {
+  return floorPlate(p, level).units[unit];
+}
+function hallWidth(p: Land, level: number, unit: number, width: number) {
+  return Math.min(
+    p.plans?.[level + "-" + unit]?.hallWidth ?? p.hallWidth ?? 1.35,
+    width * 0.36,
+  );
+}
+export function roomCounts(p: Land, level: number, unit: number) {
+  const override = p.plans?.[level + "-" + unit]?.rooms;
+  if (override || apartment(p.style)) return override ?? p.rooms;
+  const list = ordered(p.rooms);
+  const items = list.slice(
+    Math.ceil((level * list.length) / p.floors),
+    Math.ceil(((level + 1) * list.length) / p.floors),
+  );
+  return p.rooms.map((_, type) => items.filter((t) => t === type).length);
+}
+function ordered(counts: number[]) {
+  return [3, 2, 4, 1, 0, 6, 5, 7].flatMap((i) =>
+    Array<number>(counts[i]).fill(i),
+  );
+}
+
+export function floorPlan(p: Land, level: number) {
+  const { units, passages } = floorPlate(p, level);
   const cells: {
     row: number;
     rowKey: string;
@@ -197,22 +280,12 @@ export function layout(p: Land, level: number) {
     type: number;
     unit: number;
   }[] = [];
-  const list = [3, 2, 4, 1, 0, 6, 5, 7].flatMap((i) =>
-    Array<number>(p.rooms[i]).fill(i),
-  );
-  const count = apt ? 1 : p.floors;
-  const items = list.slice(
-    Math.ceil((level * list.length) / count),
-    Math.ceil(((level + 1) * list.length) / count),
-  );
-  const types = apt ? list : items;
-  if (!types.length) return cells;
-  for (let unit = 0; unit < p.units; unit++) {
-    const { x, z, w: width, d } = unitBox(p, level, unit);
-    const rows = Math.max(
-      1,
-      Math.min(types.length, Math.round(Math.sqrt((types.length * d) / width))),
-    );
+  for (const [unit, box] of units.entries()) {
+    const types = ordered(roomCounts(p, level, unit));
+    const { x, z, w, d } = box;
+    const hall = types.length ? hallWidth(p, level, unit, w) : w;
+    const width = w - hall;
+    const rows = Math.min(2, types.length);
     const seen = Array<number>(names.length).fill(0);
     const groups = Array.from({ length: rows }, (_, r) =>
       types
@@ -231,19 +304,30 @@ export function layout(p: Land, level: number) {
           };
         }),
     );
-    const heights = groups.map((group) => group[0].custom?.rowWeight ?? 1);
-    const totalHeight = heights.reduce((a, b) => a + b, 0);
-    let bottom = z + d;
+    // Two banks of rooms. Every room fronts the same private hall.
+    const shares = groups.map((g) => g[0].custom?.rowWeight ?? 1);
+    const left =
+      rows === 2 ? (width * shares[0]) / (shares[0] + shares[1]) : width / 2;
+    const split = rows === 1 ? width : left;
+    passages.push({
+      kind: "hall",
+      key: "hall-" + unit,
+      unit,
+      x: x + split,
+      z,
+      w: hall,
+      d,
+    });
     for (const [r, row] of groups.entries()) {
-      const depth = (d * heights[r]) / totalHeight;
-      bottom -= depth;
+      const span = r ? width - split : split;
       const total = row.reduce((n, item) => n + item.weight, 0);
-      let left = x;
+      let bottom = z + d;
       for (const { type, key, custom, weight } of row) {
-        const span = (width * weight) / total;
-        const w = Math.min(p.length, custom?.w ?? span),
-          size = Math.min(p.width, custom?.d ?? depth);
-        if (!custom?.removed)
+        const depth = (d * weight) / total;
+        bottom -= depth;
+        if (!custom?.removed) {
+          const rw = Math.min(p.length, custom?.w ?? span),
+            rd = Math.min(p.width, custom?.d ?? depth);
           cells.push({
             key,
             type,
@@ -251,17 +335,23 @@ export function layout(p: Land, level: number) {
             row: r,
             rowKey: row[0].key,
             weight,
-            rowWeight: heights[r],
-            x: Math.max(0, Math.min(p.length - w, custom?.x ?? left)),
-            z: Math.max(0, Math.min(p.width - size, custom?.z ?? bottom)),
-            w,
-            d: size,
+            rowWeight: shares[r],
+            x: Math.max(
+              0,
+              Math.min(p.length - rw, custom?.x ?? (r ? x + split + hall : x)),
+            ),
+            z: Math.max(0, Math.min(p.width - rd, custom?.z ?? bottom)),
+            w: rw,
+            d: rd,
           });
-        left += span;
+        }
       }
     }
   }
-  return cells;
+  return { cells, passages };
+}
+export function layout(p: Land, level: number) {
+  return floorPlan(p, level).cells;
 }
 
 // Change the share assigned to one room and its row while keeping the unit bounds fixed.
@@ -273,7 +363,7 @@ export function balanceRoom(p: Land, key: string, w: number, d: number) {
   const own = rooms.filter((r) => r.row === selected.row);
   const rows = [...new Map(rooms.map((r) => [r.row, r])).values()];
   const c = unitBox(p, level, unit),
-    width = c.w;
+    width = c.w - hallWidth(p, level, unit, c.w);
   if (
     rooms.some((r) => {
       const v = p.custom?.[r.key];
@@ -282,25 +372,19 @@ export function balanceRoom(p: Land, key: string, w: number, d: number) {
     Math.abs(rooms.reduce((n, r) => n + r.w * r.d, 0) - width * c.d) > 0.0001
   )
     return;
-  const otherWidth = own
+  const along = own
     .filter((r) => r !== selected)
     .reduce((n, r) => n + r.weight, 0);
-  const otherDepth = rows
+  const across = rows
     .filter((r) => r.row !== selected.row)
     .reduce((n, r) => n + r.rowWeight, 0);
   const custom = { ...p.custom };
-  if (otherWidth && w > 0 && w < width)
-    custom[key] = { ...custom[key], weight: (otherWidth * w) / (width - w) };
-  if (otherDepth && d > 0 && d < c.d)
+  if (along && d > 0 && d < c.d)
+    custom[key] = { ...custom[key], weight: (along * d) / (c.d - d) };
+  if (across && w > 0 && w < width)
     custom[selected.rowKey] = {
       ...custom[selected.rowKey],
-      rowWeight: (otherDepth * d) / (c.d - d),
+      rowWeight: (across * w) / (width - w),
     };
-  return {
-    custom,
-    width,
-    depth: c.d,
-    horizontal: !!otherWidth,
-    vertical: !!otherDepth,
-  };
+  return { custom, width, depth: c.d, horizontal: !!across, vertical: !!along };
 }

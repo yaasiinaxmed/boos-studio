@@ -5,7 +5,9 @@ import { Minus, Plus } from "lucide-react";
 import {
   apartment,
   sitePreset,
-  unitBox,
+  floorPlan,
+  accessType,
+  roomCounts,
   designs,
   names,
   colors,
@@ -35,6 +37,10 @@ export function Gallery({ p, apply, so }: Props) {
                         finish: {},
                         cladding: j === 11 ? 1 : 0,
                         custom: {},
+                        plans: {},
+                        access: undefined,
+                        hallWidth: undefined,
+                        corridorWidth: undefined,
                         hidden: p.hidden.filter((l) => l !== "House"),
                       })
                     }
@@ -72,26 +78,9 @@ export function Rooms({
   level: number;
   so: boolean;
 }) {
-  const c = calc(p);
   return (
     <g pointerEvents="none">
       <RoomAreas p={p} level={level} so={so} preview />
-      {p.units > 1 &&
-        Array.from({ length: p.units }, (_, i) => {
-          const u = unitBox(p, level, i);
-          return (
-            <rect
-              key={i}
-              x={u.x}
-              y={u.z}
-              width={u.w}
-              height={u.d}
-              fill="none"
-              stroke="#183454"
-              strokeWidth=".1"
-            />
-          );
-        })}
     </g>
   );
 }
@@ -115,12 +104,57 @@ export function Level({
     />
   );
 }
-export function Planner({ p, apply, so }: Props) {
+export function Planner({
+  p,
+  apply,
+  so,
+  initialLevel,
+  go,
+}: Props & { initialLevel: number; go: (n: number) => void }) {
   const [draft, update] = useState(p),
-    [level, set] = useState(0);
+    [level, set] = useState(initialLevel),
+    [selected, scope] = useState(-1);
   const apt = apartment(p.style),
     c = calc(draft),
-    total = draft.rooms.reduce((a, b) => a + b, 0);
+    unit = Math.min(selected, draft.units - 1),
+    key = level + "-" + unit,
+    local = unit >= 0,
+    counts = local ? roomCounts(draft, level, unit) : draft.rooms,
+    hall = draft.plans?.[key]?.hallWidth ?? draft.hallWidth ?? 1.35,
+    plan = floorPlan(draft, level),
+    net = plan.cells
+      .filter((r) => !local || r.unit === unit)
+      .reduce((sum, r) => sum + r.w * r.d, 0),
+    total = counts.reduce((a, b) => a + b, 0);
+  function patch(v: { rooms?: number[]; hallWidth?: number }) {
+    if (!local) update({ ...draft, ...v });
+    else
+      update({
+        ...draft,
+        plans: { ...draft.plans, [key]: { ...draft.plans?.[key], ...v } },
+      });
+  }
+  function widthControl(
+    label: string,
+    n: number,
+    onChange: (v: number) => void,
+  ) {
+    return (
+      <label>
+        {label}
+        <b>{fmt(n)} m</b>
+        <input
+          aria-label={label}
+          type="range"
+          min=".8"
+          max="3"
+          step=".05"
+          value={n}
+          onChange={(e) => onChange(+e.target.value)}
+        />
+      </label>
+    );
+  }
   function step(
     name: string,
     n: number,
@@ -154,8 +188,46 @@ export function Planner({ p, apply, so }: Props) {
   return (
     <div className="planner">
       <div>
-        <b>{apt ? "Rooms in each apartment" : "Rooms in the whole house"}</b>
+        <b>{so ? "Qorshaha gudaha" : "Interior layout"}</b>
+        <div className="flex items-center justify-between">
+          <label>Editing</label>
+          <Level p={draft} level={level} set={set} />
+        </div>
+        <Choice
+          wide
+          label="Edit layout for"
+          index={unit + 1}
+          change={(n) => scope(n - 1)}
+          options={[
+            apt ? "Default for all apartments" : "Whole house",
+            ...Array.from(
+              { length: draft.units },
+              (_, i) =>
+                (apt
+                  ? "Apartment " + String.fromCharCode(65 + i) + " · "
+                  : "") +
+                "Floor " +
+                (level + 1) +
+                (draft.plans?.[level + "-" + i] ? " · Custom" : ""),
+            ),
+          ]}
+        />
+        {local && draft.plans?.[key] && (
+          <button
+            onClick={() => {
+              const plans = { ...draft.plans };
+              delete plans[key];
+              update({ ...draft, plans });
+            }}
+          >
+            Use default layout
+          </button>
+        )}
+        {!local && Object.keys(draft.plans ?? {}).length > 0 && (
+          <p>Custom layouts keep their own settings.</p>
+        )}
         {apt &&
+          !local &&
           step(
             "Homes per floor",
             draft.units,
@@ -163,16 +235,15 @@ export function Planner({ p, apply, so }: Props) {
             draft.style === 8 ? 18 : 4,
             (units) => update({ ...draft, units }),
           )}
-        {draft.rooms.map((n, i) =>
+        {counts.map((n, i) =>
           step(
             (so ? somali : names)[i],
             n,
             0,
             10,
             (v) =>
-              update({
-                ...draft,
-                rooms: draft.rooms.map((m, j) => (i === j ? v : m)),
+              patch({
+                rooms: counts.map((m, j) => (i === j ? v : m)),
               }),
             colors[i],
           ),
@@ -185,7 +256,7 @@ export function Planner({ p, apply, so }: Props) {
               ? draft.units * draft.floors + " apartments"
               : total + " rooms"}
           </b>
-          <Level p={draft} level={level} set={set} />
+          <span>Floor {level + 1}</span>
         </div>
         <svg
           viewBox={`${c.x - 0.12} ${c.z - 0.12} ${c.h + 0.24} ${c.d + 0.24}`}
@@ -197,40 +268,69 @@ export function Planner({ p, apply, so }: Props) {
           <Rooms p={draft} level={level} so={so} />
         </svg>
         <b>
-          {fmt(
-            (c.foot * (draft.style === 8 && level >= 5 ? 0.75 : 1)) /
-              draft.units,
-          )}{" "}
-          m² {apt ? "per apartment · " + total + " rooms each" : "per floor"}
+          {fmt(net / (local ? 1 : draft.units))} m²{" "}
+          {local
+            ? "in selected rooms"
+            : apt
+              ? "average room area per apartment"
+              : "in rooms on this floor"}
         </b>
-        <p>
-          {apt
-            ? "Thick lines separate homes. Areas are averages for this floor."
-            : "Rooms are spread across floors. Switch floors to see where they go."}{" "}
-          Areas are approximate, before walls, stairs and corridors.
-        </p>
-        {(!total || (!apt && total < draft.floors)) && (
-          <p>Add at least one room per floor.</p>
+        {widthControl("Hall width", hall, (hallWidth) => patch({ hallWidth }))}
+        <b>Building settings</b>
+        {draft.floors > 1 && (
+          <>
+            <label>Between floors</label>
+            <Choice
+              wide
+              label="Between floors"
+              options={["Stairs", "Elevator", "None"]}
+              index={["stairs", "lift", "none"].indexOf(accessType(draft))}
+              change={(i) =>
+                update({
+                  ...draft,
+                  access: (["stairs", "lift", "none"] as const)[i],
+                })
+              }
+            />
+          </>
         )}
-        {total > 0 &&
-          c.foot / draft.units / Math.ceil(total / (apt ? 1 : p.floors)) <
-            8 && (
-            <p style={{ color: "#a14e10" }}>
-              Space is tight. Try fewer rooms or a larger footprint.
-            </p>
+        {(apt || accessType(draft) !== "none") &&
+          widthControl(
+            "Shared corridor width",
+            draft.corridorWidth ?? 1.65,
+            (corridorWidth) => update({ ...draft, corridorWidth }),
           )}
+        <p>
+          Widths adjust to fit. Room totals exclude passages. Tap a room in 2D
+          to adjust its door.
+        </p>
+        {draft.floors > 1 && accessType(draft) === "none" && (
+          <p>
+            Use the floor menu to switch levels. No vertical route is drawn.
+          </p>
+        )}
+        {plan.cells.some((r) => r.w * r.d < 8) && (
+          <p style={{ color: "#a14e10" }}>
+            Space is tight. Try fewer rooms or a larger footprint.
+          </p>
+        )}
         <button
           className="primary"
-          disabled={!total || (!apt && total < draft.floors)}
-          onClick={() =>
+          disabled={!total}
+          onClick={() => {
+            go(level);
             apply({
+              plans: draft.plans,
+              access: draft.access,
+              hallWidth: draft.hallWidth,
+              corridorWidth: draft.corridorWidth,
               rooms: draft.rooms,
               units: draft.units,
               hidden: draft.hidden.filter(
                 (l) => l !== "House" && l !== "Rooms",
               ),
-            })
-          }
+            });
+          }}
         >
           Show my 2D plan
         </button>

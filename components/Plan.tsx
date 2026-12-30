@@ -89,6 +89,7 @@ export default function Plan({
         ),
       });
   }
+  const [colored, tint] = useState(false);
   const dims = !p.hidden.includes("Dimensions");
   const lot = (
     <rect
@@ -101,9 +102,16 @@ export default function Plan({
   );
   return (
     <>
-      {!p.hidden.includes("Rooms") && p.floors > 1 && (
+      {!p.hidden.includes("Rooms") && (
         <div className="float floor">
-          <Level p={p} level={level} set={setFloor} />
+          {p.floors > 1 && <Level p={p} level={level} set={setFloor} />}
+          <button
+            aria-pressed={colored}
+            className={colored ? "active" : ""}
+            onClick={() => tint(!colored)}
+          >
+            {so ? "Midab" : "Colors"}
+          </button>
         </div>
       )}
       {editor}
@@ -327,7 +335,7 @@ export default function Plan({
             </text>
           </g>
         )}
-        <RoomAreas p={p} level={level} so={so} />
+        <RoomAreas colored={colored} p={p} level={level} so={so} />
         {!p.hidden.includes("Drawings") &&
           [
             ...p.drawings,

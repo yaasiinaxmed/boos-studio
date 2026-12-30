@@ -12,6 +12,8 @@ export const layers = [
 export type Layer = (typeof layers)[number];
 export type Point = [number, number];
 export type RoomEdit = {
+  doorWidth?: number;
+  doorPosition?: number;
   name?: string;
   color?: string;
   x?: number;
@@ -30,6 +32,11 @@ export type Drawing = {
   b: Point;
 };
 export type Land = {
+  access?: "stairs" | "lift" | "none";
+  corridorWidth?: number;
+  hallWidth?: number;
+  plans?: Record<string, { rooms?: number[]; hallWidth?: number }>;
+
   finish?: Partial<
     Record<"wall" | "accent" | "glass" | "roof" | "fence", string>
   >;

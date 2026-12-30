@@ -1,5 +1,7 @@
 import { useRef, useState, useEffect } from "react";
-import { colors, names, somali, layout, balanceRoom } from "@/lib/designs";
+import { colors, balanceRoom } from "@/lib/designs";
+import { floorRooms } from "@/lib/spaces";
+import { Fixture, PassageAreas, Openings } from "./Blueprint";
 import { fmt } from "@/lib/calc";
 import type { Land, RoomEdit, Point } from "@/types/land";
 import { Trash2, X } from "lucide-react";
@@ -19,89 +21,102 @@ export function RoomAreas({
   level,
   so,
   preview = false,
+  colored = false,
 }: {
   p: Land;
   level: number;
   so: boolean;
   preview?: boolean;
+  colored?: boolean;
 }) {
-  const areas: Area[] = [];
-  if (preview || (!p.hidden.includes("Rooms") && !p.hidden.includes("House"))) {
-    for (const cell of layout(p, level)) {
-      const { type, key } = cell;
-      areas.push({
-        ...cell,
-        name: p.custom?.[key]?.name || (so ? somali : names)[type],
-        color: p.custom?.[key]?.color || colors[type],
-      });
-    }
-  }
-  if (!preview && !p.hidden.includes("Drawings"))
-    p.drawings.forEach(({ kind, a, b, name, color }, index) => {
-      if (kind === "Room")
-        areas.push({
-          x: Math.min(a[0], b[0]),
-          z: Math.min(a[1], b[1]),
-          w: Math.abs(a[0] - b[0]),
-          d: Math.abs(a[1] - b[1]),
-          key: "manual-" + index,
-          index,
-          name: name || (so ? "Qol" : "Room"),
-          color: color || colors[0],
-        });
-    });
+  const spaces = floorRooms(p, level, so).filter((r) =>
+    r.type === -1
+      ? !preview && !p.hidden.includes("Drawings")
+      : preview || (!p.hidden.includes("Rooms") && !p.hidden.includes("House")),
+  );
   return (
     <>
-      {areas.map(({ x, z, w, d, key, name, color, index }) => {
-        const size = Math.min(
-          w / (Math.max(8, name.length) * 0.66 + 1),
-          d * 0.3,
-          Math.max(p.length, p.width) / 44,
-        );
-        const rgb = color
-          .slice(1)
-          .match(/../g)!
-          .map((v) => parseInt(v, 16));
-        return (
-          <g
-            key={key}
-            data-room={key}
-            data-name={name}
-            data-color={color}
-            data-index={index}
-            data-x={x}
-            data-z={z}
-            data-w={w}
-            data-d={d}
-            fill={
-              rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 < 145
-                ? "white"
-                : "#183452"
-            }
-          >
-            <rect
-              x={x}
-              y={z}
-              width={w}
-              height={d}
-              fill={color}
-              stroke={index === undefined ? "#456078" : "#175ac6"}
-              strokeWidth={index === undefined ? ".065" : ".1"}
-            />
-            <text
-              x={x + w / 2}
-              y={z + d / 2 - size * 0.12}
-              fontSize={size}
-              fontWeight="600"
+      <PassageAreas spaces={spaces} />
+      {spaces
+        .filter((r) => !r.kind)
+        .map((r) => {
+          const { x, z, w, d, key, name, color } = r,
+            index = r.type === -1 ? Number(key.slice(7)) : undefined;
+          const paint =
+            colored || index !== undefined || p.custom?.[key]?.color
+              ? color
+              : "#ffffff";
+          const size = Math.min(
+            w / (Math.max(8, name.length) * 0.66 + 1),
+            d * 0.19,
+            Math.max(p.length, p.width) / 44,
+          );
+          const rgb = paint
+            .slice(1)
+            .match(/../g)!
+            .map((v) => parseInt(v, 16));
+          return (
+            <g
+              key={key}
+              data-room={key}
+              data-name={name}
+              data-color={color}
+              data-index={index}
+              data-x={x}
+              data-z={z}
+              data-w={w}
+              data-d={d}
+              fill={
+                rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 < 145
+                  ? "white"
+                  : "#183452"
+              }
             >
-              {name}
-            </text>
-            <text x={x + w / 2} y={z + d / 2 + size} fontSize={size * 0.82}>
-              {fmt(w * d)} m²
-            </text>
-          </g>
-        );
-      })}
+              <rect
+                x={x}
+                y={z}
+                width={w}
+                height={d}
+                fill={paint}
+                stroke={index === undefined ? "#181e25" : "#175ac6"}
+                strokeWidth={index === undefined ? ".14" : ".1"}
+              />
+              <Fixture r={r} />
+              <text
+                stroke={paint}
+                paintOrder="stroke"
+                strokeWidth={size * 0.17}
+                x={x + w / 2}
+                y={z + d / 2 - size * 0.12}
+                fontSize={size}
+                fontWeight="600"
+              >
+                {name}
+              </text>
+              <text
+                stroke={paint}
+                paintOrder="stroke"
+                strokeWidth={size * 0.12}
+                x={x + w / 2}
+                y={z + d / 2 + size}
+                fontSize={Math.min(size * 0.8, w / 16)}
+              >
+                {fmt(w)} × {fmt(d)} m
+              </text>
+              <text
+                stroke={paint}
+                paintOrder="stroke"
+                strokeWidth={size * 0.12}
+                x={x + w / 2}
+                y={z + d / 2 + size * 1.94}
+                fontSize={size * 0.76}
+              >
+                {fmt(w * d)} m²
+              </text>
+            </g>
+          );
+        })}
+      <Openings spaces={spaces} />
     </>
   );
 }
@@ -119,7 +134,14 @@ export function roomPatch(
         ? balanceRoom(p, key, patch.w ?? area.w, patch.d ?? area.d)
         : undefined;
     const custom = { ...(resized?.custom ?? p.custom) };
-    const changes = resized ? { name: patch.name, color: patch.color } : patch;
+    const changes = resized
+      ? {
+          name: patch.name,
+          color: patch.color,
+          doorWidth: patch.doorWidth,
+          doorPosition: patch.doorPosition,
+        }
+      : patch;
     custom[key] = { ...custom[key], ...changes };
     return { custom };
   }
@@ -265,6 +287,12 @@ export function RoomDialog({
       </label>
     );
   }
+  const [doorWidth, setDoor] = useState(
+    p.custom?.[area.key]?.doorWidth ?? 1.02,
+  );
+  const [doorPosition, slide] = useState(
+    p.custom?.[area.key]?.doorPosition ?? 0.5,
+  );
   const [color, pick] = useState(area.color);
   useEffect(() => {
     dialog.current?.showModal();
@@ -278,6 +306,7 @@ export function RoomDialog({
             {
               name: String(new FormData(e.currentTarget).get("name")).trim(),
               color,
+              ...(area.index === undefined ? { doorWidth, doorPosition } : {}),
               ...(values.w !== undefined ? { w } : {}),
               ...(values.d !== undefined ? { d } : {}),
               ...(!balanced && values.x !== undefined ? { x } : {}),
@@ -331,7 +360,7 @@ export function RoomDialog({
         </div>
         {balanced ? (
           <p>
-            Width adjusts rooms in this row. Depth adjusts whole rows. Turn off
+            Width moves the hall. Depth adjusts rooms on the same side. Turn off
             balance for free placement.
           </p>
         ) : (
@@ -340,7 +369,35 @@ export function RoomDialog({
               {input("x", "From west (m)", p.length - w)}
               {input("z", "From north (m)", p.width - d)}
             </div>
-            <p>Free placement can overlap other rooms.</p>
+            <p>Free placement may overlap rooms or block access to the hall.</p>
+          </>
+        )}
+        {area.index === undefined && (
+          <>
+            <label>
+              Door width<b>{fmt(Math.min(d * 0.8, doorWidth))} m</b>
+              <input
+                aria-label="Door width"
+                type="range"
+                min=".6"
+                max="2"
+                step=".01"
+                value={doorWidth}
+                onChange={(e) => setDoor(+e.target.value)}
+              />
+            </label>
+            <label>
+              Door position along hall<b>{Math.round(doorPosition * 100)}%</b>
+              <input
+                aria-label="Door position along hall"
+                type="range"
+                min="0"
+                max="1"
+                step=".01"
+                value={doorPosition}
+                onChange={(e) => slide(+e.target.value)}
+              />
+            </label>
           </>
         )}
         <label>Room color</label>

@@ -478,7 +478,14 @@ export default function Page() {
           ))}
         </div>
         {view === 2 ? (
-          <Walk p={p} so={so} report={report} />
+          <Walk
+            p={p}
+            so={so}
+            report={report}
+            level={level}
+            setFloor={setLevel}
+            edit={edit}
+          />
         ) : view ? (
           <Plan
             level={level}
@@ -539,6 +546,7 @@ export default function Page() {
                 so={so}
                 apply={(patch) => {
                   edit(patch);
+                  setLevel(0);
                   aim("Perspective");
                   show(0);
                   open("");
@@ -547,6 +555,8 @@ export default function Page() {
               />
             ) : modal === "Plan rooms" ? (
               <Planner
+                initialLevel={level}
+                go={setLevel}
                 p={p}
                 so={so}
                 apply={(patch) => {

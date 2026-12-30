@@ -21,7 +21,7 @@ test("studio", async ({ page }) => {
   await click("Room");
   await page.mouse.click(660, 380);
   await page.mouse.click(810, 460);
-  await expect(page.locator(".plan g").last()).toContainText("m²");
+  await expect(page.locator(".plan [data-room]").last()).toContainText("m²");
   await expect(page.getByText("Plat Map")).toHaveCount(0);
   await click("3D View");
   await click("Layers");
@@ -75,9 +75,9 @@ test("room layouts fill every footprint and preserve totals", () => {
       layout(p, level),
     );
     floors.forEach((f, level) =>
-      expect(f.reduce((a, r) => a + r.w * r.d, 0)).toBeCloseTo(
-        calc(p).foot * (i === 8 && level >= 5 ? 0.75 : 1),
-      ),
+      expect(
+        floorRooms(p, level, false).reduce((a, r) => a + r.w * r.d, 0),
+      ).toBeCloseTo(calc(p).foot * (i === 8 && level >= 5 ? 0.75 : 1)),
     );
     p.rooms.forEach((n, j) =>
       expect(floors.flat().filter((r) => r.type === j)).toHaveLength(
@@ -189,7 +189,7 @@ test("walk through both towers and enter another apartment", async ({
       .getByRole("option", { name: "B · Bedroom 2", exact: true })
       .click();
     await expect(page.getByLabel("Enter room")).toContainText("Bedroom 2");
-    const marker = page.locator(".walkmap g");
+    const marker = page.locator(".walkmap [data-walker]");
     const before = await marker.getAttribute("transform");
     await page.keyboard.down("w");
     await expect(marker).not.toHaveAttribute("transform", before!);
@@ -202,7 +202,7 @@ test("walk through both towers and enter another apartment", async ({
   await page.setViewportSize({ width: 375, height: 812 });
   const b = await page.getByLabel("Forward").boundingBox();
   await page.mouse.move(b!.x + 10, b!.y + 10);
-  const marker = page.locator(".walkmap g"),
+  const marker = page.locator(".walkmap [data-walker]"),
     before = await marker.getAttribute("transform");
   await page.mouse.down();
   await expect(marker).not.toHaveAttribute("transform", before!);
@@ -220,7 +220,9 @@ test("balance both axes without moving an adjacent apartment", () => {
   expect(result.filter((r) => r.unit === 1)).toEqual(
     layout(p, 0).filter((r) => r.unit === 1),
   );
-  expect(result.reduce((n, r) => n + r.w * r.d, 0)).toBeCloseTo(calc(p).foot);
+  expect(
+    floorRooms({ ...p, custom }, 0, false).reduce((n, r) => n + r.w * r.d, 0),
+  ).toBeCloseTo(calc(p).foot);
   expect(
     calc({
       ...p,
@@ -399,4 +401,130 @@ test("custom floors validate, persist and reach the top apartment", async ({
   await floors.click();
   await page.getByRole("option", { name: "3 floors (G+2)" }).click();
   await expect(page.getByLabel("View floor")).toContainText("Floor 3");
+});
+import { doors } from "./lib/spaces";
+import { sitePreset } from "./lib/designs";
+test("all generated rooms connect through halls to a common landing", () => {
+  for (const [i] of designs.entries()) {
+    const p = { ...initial, ...preset(i), ...sitePreset(initial, i) };
+    for (const level of new Set([0, p.floors - 1])) {
+      const rooms = floorRooms(p, level, false);
+      const paths = doors(rooms);
+      const found = new Set([rooms.find((r) => r.key === "core") ?? rooms[0]]);
+      for (const r of found)
+        for (const { room, other } of paths) {
+          if (room === r) found.add(other);
+          if (other === r) found.add(room);
+        }
+      expect(found.size, designs[i].name).toBe(rooms.length);
+      const { mesh, canWalk } = interior(rooms, level);
+      for (const { a, b, fixed, axis, room, other } of paths) {
+        const t = (a + b) / 2;
+        expect(
+          canWalk(axis ? fixed : t, axis ? t : fixed),
+          room.key + " to " + other.key,
+        ).toBeTruthy();
+      }
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  }
+});
+test("elevator and stairs lead to another landing", async ({ page }) => {
+  await page.goto("http://localhost:3150");
+  for (const name of ["Stairs", "Elevator"]) {
+    if (name === "Elevator") {
+      await page.getByText("Choose a design").click();
+      await page.getByText("Ocean apartments").click();
+    }
+    await page.getByText("2D Plan").click();
+    await expect(page.locator('[data-space="hall"]').first()).toBeVisible();
+    await expect(
+      page.locator(".plan").getByText(name, { exact: true }),
+    ).toBeVisible();
+    await page.getByText("Walk inside").click();
+    await page.getByRole("button", { name, exact: true }).click();
+    await page.getByLabel("Floor up").click();
+    await expect(page.getByLabel("View floor")).toContainText("Floor 2");
+    await expect(page.getByLabel("Enter room")).toContainText("Corridor");
+    await page.getByLabel("Floor down").click();
+    await expect(page.getByLabel("View floor")).toContainText("Ground");
+  }
+});
+test("walk from a private hall into the shared corridor", async ({ page }) => {
+  await page.goto("http://localhost:3150");
+  await page.getByText("Choose a design").click();
+  await page.getByText("Ocean apartments").click();
+  await page.getByText("Walk inside").click();
+  await page.getByRole("button", { name: "Hall", exact: true }).click();
+  await page.keyboard.down("w");
+  await expect(page.getByLabel("Enter room")).toContainText("Corridor", {
+    timeout: 7500,
+  });
+  await page.keyboard.up("w");
+});
+test("independent apartment plans, optional stairs and editing doors from inside", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:3150");
+  await page.getByText("Choose a design").click();
+  await page.getByText("Ocean apartments").click();
+  const choose = async (label: string, name: string) => {
+    await page.getByLabel(label, { exact: true }).click();
+    await page.getByRole("option", { name, exact: true }).click();
+  };
+  await page.getByText("Plan rooms").click();
+  await choose("Edit layout for", "Apartment B · Floor 1");
+  await page.getByLabel("Add Bedroom").click();
+  await page.getByLabel("Hall width", { exact: true }).press("ArrowRight");
+  await choose("Between floors", "Stairs");
+  await page.getByText("Show my 2D plan").click();
+  await expect(
+    page.locator(".plan").getByText("Bedroom", { exact: true }),
+  ).toHaveCount(5);
+  await expect(page.locator(".plan").getByText("Stairs")).toBeVisible();
+  await choose("View floor", "Floor 2");
+  await expect(
+    page.locator(".plan").getByText("Bedroom", { exact: true }),
+  ).toHaveCount(4);
+  await page.getByText("Walk inside").click();
+  await page.getByLabel("Edit this room").click();
+  await page.getByLabel("Door width", { exact: true }).press("ArrowLeft");
+  await page
+    .getByLabel("Door position along hall", { exact: true })
+    .press("Home");
+  await page.getByText("Save room").click();
+  await page.getByText("Plan rooms").click();
+  await choose("Between floors", "None");
+  await page.getByText("Show my 2D plan").click();
+  await expect(
+    page.locator("[data-space=stairs],[data-space=lift]"),
+  ).toHaveCount(0);
+  await page.reload();
+  const data = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("boos-v1")!),
+  );
+  expect(data.plans["0-1"].hallWidth).toBeCloseTo(1.4);
+  expect(data.custom["1-0-3-0"]).toMatchObject({
+    doorWidth: 1.01,
+    doorPosition: 0,
+  });
+  expect(data.access).toBe("none");
+});
+test("custom door width and position change both wall collision and plan opening", () => {
+  const p = { ...initial, ...preset(5) };
+  const first = layout(p, 0)[0];
+  const rooms = floorRooms(
+    { ...p, custom: { [first.key]: { doorWidth: 0.8, doorPosition: 0 } } },
+    0,
+    false,
+  );
+  const door = doors(rooms).find((d) => d.room.key === first.key)!;
+  expect(door.b - door.a).toBeCloseTo(0.8);
+  expect(door.a - first.z).toBeCloseTo(0.1);
+  const { mesh, canWalk } = interior(rooms, 0);
+  expect(canWalk(door.fixed, (door.a + door.b) / 2)).toBe(true);
+  expect(canWalk(door.fixed, first.z + first.d / 2)).toBe(false);
+  mesh.geometry.dispose();
+  mesh.material.dispose();
 });

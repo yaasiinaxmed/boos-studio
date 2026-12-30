@@ -1122,3 +1122,19 @@ header .roomDialog b {
 .floorEntry button {
   height: 38px;
 }
+.travel {
+  top: 142px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 13px;
+}
+.travel strong { padding: 0 5px; }
+@media(max-width:540px){.travel{top:128px}}
+.planner input[type="range"], .roomDialog input[type="range"] {
+  background:#d8e2f3;
+  box-shadow:none;
+  padding:0;
+  border:0;
+}
+.roomDialog {max-height:92dvh;overflow:auto}

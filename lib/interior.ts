@@ -1,36 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { Land } from "@/types/land";
-import { layout, names, somali, colors } from "./designs";
-
-export function floorRooms(p: Land, level: number, so: boolean) {
-  const rooms = layout(p, level).map((r) => ({
-    ...r,
-    name: p.custom?.[r.key]?.name || (so ? somali : names)[r.type],
-    color: p.custom?.[r.key]?.color || colors[r.type],
-  }));
-  if (!level)
-    p.drawings.forEach(({ kind, a, b, name, color }, i) => {
-      if (kind === "Room")
-        rooms.push({
-          x: Math.min(a[0], b[0]),
-          z: Math.min(a[1], b[1]),
-          w: Math.abs(a[0] - b[0]),
-          d: Math.abs(a[1] - b[1]),
-          key: "manual-" + i,
-          row: -1,
-          rowKey: "",
-          weight: 1,
-          rowWeight: 1,
-          type: -1,
-          unit: -1,
-          name: name || (so ? "Qol" : "Room"),
-          color: color || colors[0],
-        });
-    });
-  return rooms;
-}
-export type Room = ReturnType<typeof floorRooms>[number];
+import { edge, type Space as Room } from "./spaces";
+export { floorRooms } from "./spaces";
 export function interior(rooms: Room[], level: number) {
   const parts: T.BufferGeometry[] = [],
     walls: number[][] = [];
@@ -79,26 +50,12 @@ export function interior(rooms: Room[], level: number) {
     box(X, 2.91, Z, 0.29, 0.09, 0.29, "#fffde7");
     for (const axis of [0, 1])
       for (const side of [-1, 1]) {
-        const fixed = axis ? X + (side * w) / 2 : Z + (side * d) / 2,
-          start = axis ? z : x,
-          end = start + (axis ? d : w);
-        const openings: number[][] = [];
-        let exterior = true;
-        for (const other of rooms) {
-          if (room === other) continue;
-          const opposite = axis
-            ? other.x + (side < 0 ? other.w : 0)
-            : other.z + (side < 0 ? other.d : 0);
-          if (Math.abs(opposite - fixed) > 0.001) continue;
-          const a = Math.max(start, axis ? other.z : other.x),
-            b = Math.min(end, axis ? other.z + other.d : other.x + other.w);
-          if (b <= a) continue;
-          exterior = false;
-          if (other.unit !== room.unit || b - a < 0.58) continue;
-          const mid = (a + b) / 2,
-            half = Math.min(0.52, (b - a) * 0.39);
-          openings.push([mid - half, mid + half]);
-        }
+        const { fixed, start, end, openings, exterior } = edge(
+          room,
+          rooms,
+          axis,
+          side,
+        );
         function piece(
           t: number,
           y: number,
@@ -130,7 +87,7 @@ export function interior(rooms: Room[], level: number) {
           walls.push(axis ? [fixed, a, fixed, b] : [a, fixed, b, fixed]);
         }
         let cursor = start;
-        for (const [a, b] of openings.sort((a, b) => a[0] - b[0])) {
+        for (const { a, b } of openings.sort((a, b) => a.a - b.a)) {
           if (a < cursor) continue;
           solid(cursor, a);
           piece((a + b) / 2, 2.64, b - a, 0.72, 0.06, shade, 0.033);
@@ -140,7 +97,7 @@ export function interior(rooms: Room[], level: number) {
           cursor = b;
         }
         solid(cursor, end);
-        if (exterior && end - start > 1.25) {
+        if (exterior && !room.kind && end - start > 1.25) {
           const t = (start + end) / 2,
             len = Math.min(2.6, (end - start) * 0.65);
           piece(t, 1.65, len + 0.2, 1.74, 0.11, trim, 0.105);
@@ -165,6 +122,86 @@ export function interior(rooms: Room[], level: number) {
           piece(t, 0.8, len + 0.3, 0.08, 0.28, trim, 0.21);
         }
       }
+    if (room.kind) {
+      const long = Math.max(w, d);
+      for (let offset = 1.5; offset < long - 1; offset += 3) {
+        box(
+          w > d ? x + offset : X,
+          2.95,
+          d > w ? z + offset : Z,
+          0.24,
+          0.06,
+          0.24,
+          "#fffde7",
+        );
+      }
+      if (room.kind === "lift") {
+        for (const side of [-1, 1]) {
+          box(
+            X + side * w * 0.24,
+            1.46,
+            z + d - 0.11,
+            w * 0.47,
+            2.85,
+            0.08,
+            "#8899a6",
+          );
+          box(
+            X + side * (w * 0.5 - 0.12),
+            0.93,
+            Z,
+            0.05,
+            0.07,
+            d * 0.78,
+            brass,
+          );
+        }
+        // Floor indicator faces north into the cabin.
+        const digits = String(level + 1);
+        const scale = Math.min(1, w / 0.9);
+        box(X, 1.62, z + d - 0.17, 0.64 * scale, 0.38, 0.05, "#102237");
+        const masks = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];
+        for (const [i, digit] of [...digits].entries()) {
+          const cx = X + ((digits.length - 1) / 2 - i) * 0.175 * scale;
+          const segments = [
+            [0, 1],
+            [-1, 0.5],
+            [-1, -0.5],
+            [0, -1],
+            [1, -0.5],
+            [1, 0.5],
+            [0, 0],
+          ];
+          segments.forEach(([dx, dy], bit) => {
+            if (masks[Number(digit)] & (1 << bit))
+              box(
+                cx + dx * 0.055 * scale,
+                1.62 + dy * 0.11,
+                z + d - 0.201,
+                (dx ? 0.014 : 0.108) * scale,
+                dx ? 0.102 : 0.014,
+                0.012,
+                "#a9d9f2",
+              );
+          });
+        }
+      }
+      if (room.kind === "stairs")
+        for (let i = 0; i < 9; i++) {
+          const height = 0.16 * (i + 1);
+          box(
+            X,
+            height / 2,
+            z + d * (0.39 + i * 0.07),
+            w * 0.87,
+            height,
+            d * 0.07,
+            i % 2 ? oak : "#b88b60",
+          );
+        }
+      continue;
+    }
+    const before = parts.length;
     if (w > 2.5 && d > 2.6) {
       const a = x + 0.72,
         b = z + 0.56;
@@ -207,6 +244,9 @@ export function interior(rooms: Room[], level: number) {
             box(a + sx, 0.36, b + sz, 0.055, 0.76, 0.055, dark);
       }
     }
+    if (room.row === 1)
+      for (const part of parts.slice(before))
+        part.rotateY(Math.PI).translate(2 * X, 0, 2 * Z);
   }
   const mesh = new T.Mesh(
     mergeGeometries(parts),
