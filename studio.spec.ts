@@ -302,3 +302,41 @@ test("tower presets, prior plot restoration and custom finishes", async ({
   await expect(page.getByLabel("Wall material")).toContainText("Face brick");
   expect(errors).toEqual([]);
 });
+test("installable shell, portfolio and offline editing", async ({
+  page,
+  context,
+}) => {
+  await page.goto("http://localhost:3150");
+  await expect(page.getByRole("link", { name: "Yasin Ahmed" })).toHaveAttribute(
+    "href",
+    "https://yasinahmed.xyz",
+  );
+  const manifest = await page.evaluate(
+    async () =>
+      await (
+        await fetch(
+          document.querySelector<HTMLLinkElement>("link[rel=manifest]")!.href,
+        )
+      ).json(),
+  );
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toContain(
+    "512x512",
+  );
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.getByLabel("Length").fill("28");
+  await expect(page.locator("footer")).toContainText("420");
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByLabel("Length")).toHaveValue("28");
+  await page.getByText("Choose a design").click();
+  await expect(page.locator(".catalog img")).toHaveCount(11);
+  await page.waitForFunction(() =>
+    Array.from(
+      document.querySelectorAll<HTMLImageElement>(".catalog img"),
+    ).every((i) => i.naturalWidth > 0),
+  );
+  await page.getByText("Palm villa").click();
+  await page.getByText("2D Plan").click();
+  await expect(page.locator("[data-room]").first()).toBeVisible();
+});

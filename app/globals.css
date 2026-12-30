@@ -1069,3 +1069,28 @@ textarea {
   text-decoration: underline;
   color: #1955bc;
 }
+.credit a {
+  color: #2059cd;
+  font-weight: 600;
+}
+.credit a:hover,
+.credit a:focus-visible {
+  text-decoration: underline;
+}
+.install {
+  color: #195bcc;
+  background: #edf4ff;
+  margin-right: 12px;
+  white-space: nowrap;
+}
+header .roomDialog {
+  white-space: normal;
+}
+header .roomDialog b {
+  color: #19263e;
+}
+@media (max-width: 620px) {
+  .install {
+    margin: 0;
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 import { LayerPanel } from "@/components/LayerPanel";
+import Install from "@/components/Install";
 import Choice from "@/components/Choice";
 import { useState, useCallback, useEffect, useRef } from "react";
 import {
@@ -169,6 +170,7 @@ export default function Page() {
         </strong>
 
         <div className="grow" />
+        <Install so={so} />
         <small>
           <CloudCheck />
           {saved ? "Saved locally" : "Session only"}
@@ -444,7 +446,16 @@ export default function Page() {
             <Sparkles />
             {t("AI prompt builder", "Qoraalka AI")}
           </button>
-          <div className="credit">Developed by Yasin Ahmed</div>
+          <div className="credit">
+            Developed by{" "}
+            <a
+              href="https://yasinahmed.xyz"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Yasin Ahmed
+            </a>
+          </div>
         </div>
       </aside>
       <article className={sun || view ? "" : "night"}>

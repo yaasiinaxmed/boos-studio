@@ -1,10 +1,14 @@
 # Boos Studio
 
-[Open Boos Studio](https://boos.yasinahmed.xyz) · Developed by **Yasin Ahmed**
+[Open Boos Studio](https://boos.yasinahmed.xyz) · Developed by [Yasin Ahmed](https://yasinahmed.xyz)
 
 Free browser-based land and home planning for Somali plots. Explore a site in 3D, try a house or apartment style, then sketch a room plan. No account, paid API or external AI service is required.
 
 ![Garden villa](public/styles/2.webp) ![Ocean apartments](public/styles/5.webp)
+
+## Install the app
+
+Open the [studio](https://boos.yasinahmed.xyz) and select **Install app**. On iPhone or iPad use Safari’s Share menu and **Add to Home Screen**. Launch once online to finish caching the editor and design previews. Saved projects stay in the current browser or app storage. The production service worker runs over HTTPS or localhost.
 
 ## Plan your first home
 
