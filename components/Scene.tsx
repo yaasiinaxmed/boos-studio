@@ -62,7 +62,10 @@ export default function Scene({
     const renderer = engine.current!;
     if (!renderer) return;
     const scene = new T.Scene(),
-      cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
+      cam =
+        angle === "Perspective"
+          ? new T.PerspectiveCamera(36, 1, 0.1, 1500)
+          : new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1500);
     const orbit = new OrbitControls(cam, renderer.domElement);
     orbit.maxPolarAngle = Math.PI * 0.49;
     orbit.minZoom = 0.3;
@@ -106,7 +109,11 @@ export default function Scene({
       plane,
     );
     const dirs = [
-      [-0.77, 0.84, 1],
+      p.style === 8
+        ? [-1.28, 0.16, 1]
+        : p.style === 10
+          ? [-0.64, 0.35, 1]
+          : [-0.77, 0.67, 1],
       [0, 0.14, 1],
       [-1, 0.14, 0],
       [1, 0.14, 0],
@@ -117,9 +124,9 @@ export default function Scene({
     cam.position
       .set(...(dirs[angles.indexOf(angle)] as [number, number, number]))
       .normalize()
-      .multiplyScalar(m * 3)
+      .multiplyScalar(m * 2.5)
       .add(orbit.target);
-    const key = [angle, reset, L, W, p.floors].join("/");
+    const key = [angle, reset, L, W, p.floors, p.style].join("/");
     if (pose.current?.key === key) {
       cam.position.copy(pose.current.position);
       cam.zoom = pose.current.zoom;
@@ -162,14 +169,23 @@ export default function Scene({
         h = el.clientHeight;
       if (!w || !h) return;
       const height = Math.max(
-        (L + W) * 0.74 + 5,
+        (L + W) * (p.style === 8 ? 0.95 : 0.7) + 5,
         (((L + W) * 0.79 + 9) * h) / w,
-        p.floors * 4.5 + 18,
+        p.floors * 4.3 + 17,
       );
-      cam.left = (-height * w) / h / 2;
-      cam.right = -cam.left;
-      cam.top = height / 2;
-      cam.bottom = -cam.top;
+      if (cam instanceof T.PerspectiveCamera) {
+        cam.aspect = w / h;
+        cam.fov =
+          (2 *
+            Math.atan((height * (p.style === 8 ? 1.13 : 1.07)) / (5 * m)) *
+            180) /
+          Math.PI;
+      } else {
+        cam.left = (-height * w) / h / 2;
+        cam.right = -cam.left;
+        cam.top = height / 2;
+        cam.bottom = -cam.top;
+      }
       cam.updateProjectionMatrix();
       renderer.setSize(w, h);
       render();

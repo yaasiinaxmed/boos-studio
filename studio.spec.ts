@@ -78,12 +78,14 @@ test("room layouts fill every footprint and preserve totals", () => {
     const floors = Array.from({ length: p.floors }, (_, level) =>
       layout(p, level),
     );
-    floors.forEach((f) =>
-      expect(f.reduce((a, r) => a + r.w * r.d, 0)).toBeCloseTo(calc(p).foot),
+    floors.forEach((f, level) =>
+      expect(f.reduce((a, r) => a + r.w * r.d, 0)).toBeCloseTo(
+        calc(p).foot * (i === 8 && level >= 5 ? 0.75 : 1),
+      ),
     );
     p.rooms.forEach((n, j) =>
       expect(floors.flat().filter((r) => r.type === j)).toHaveLength(
-        n * (i >= 4 ? p.floors * p.units : 1),
+        n * (i >= 4 && i <= 9 ? p.floors * p.units : 1),
       ),
     );
   });
@@ -182,7 +184,7 @@ test("walk through both towers and enter another apartment", async ({
     await page.getByLabel("View floor").click();
     await page
       .getByRole("option", {
-        name: name === "Dahab Tower" ? "Floor 20" : "Floor 12",
+        name: name === "Dahab Tower" ? "Floor 25" : "Floor 12",
         exact: true,
       })
       .click();
@@ -275,4 +277,28 @@ test("full plot, custom room dimensions and detailed layers", async ({
     "y2",
     "9",
   );
+});
+test("tower presets, prior plot restoration and custom finishes", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.goto("http://localhost:3150");
+  await page.getByText("Choose a design").click();
+  await page.getByText("Dahab Tower", { exact: true }).click();
+  await expect(page.getByLabel("Length")).toHaveValue("68");
+  await expect(page.locator(".towerNote")).toContainText("64000");
+  await page.getByText("Choose a design").click();
+  await page.getByText("Palm villa", { exact: true }).click();
+  await expect(page.getByLabel("Length")).toHaveValue("20");
+  await page.getByLabel("Wall material").click();
+  await page.getByRole("option", { name: "Face brick" }).click();
+  await page.getByLabel("glass color").fill("#115588");
+  await page.reload();
+  await expect(page.getByLabel("glass color")).toHaveValue("#115588");
+  await expect(page.getByLabel("Wall material")).toContainText("Face brick");
+  expect(errors).toEqual([]);
 });

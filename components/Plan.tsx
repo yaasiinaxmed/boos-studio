@@ -313,6 +313,20 @@ export default function Plan({
             </>
           </g>
         )}
+        {p.style === 8 && level >= 5 && !p.hidden.includes("House") && (
+          <g>
+            <rect
+              x={c.x}
+              y={c.z + c.d / 2}
+              width={c.h / 2}
+              height={c.d / 2}
+              fill="#d9e9ce"
+            />
+            <text x={c.x + c.h / 4} y={c.z + c.d * 0.75}>
+              Terrace void
+            </text>
+          </g>
+        )}
         <RoomAreas p={p} level={level} so={so} />
         {!p.hidden.includes("Drawings") &&
           [

@@ -2,7 +2,16 @@ import { RoomAreas } from "./RoomEditor";
 import Choice from "@/components/Choice";
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { designs, names, colors, somali, preset } from "@/lib/designs";
+import {
+  apartment,
+  sitePreset,
+  unitBox,
+  designs,
+  names,
+  colors,
+  somali,
+  preset,
+} from "@/lib/designs";
 import { calc, fmt } from "@/lib/calc";
 import type { Land } from "@/types/land";
 type Props = { p: Land; so: boolean; apply: (v: Partial<Land>) => void };
@@ -15,13 +24,16 @@ export function Gallery({ p, apply, so }: Props) {
           <div className="catalog">
             {designs.map(
               (v, j) =>
-                Math.floor(j / 4) === i && (
+                (j === 10 ? 0 : Math.floor(j / 4)) === i && (
                   <button
                     key={j}
                     aria-pressed={p.style === j}
                     onClick={() =>
                       apply({
                         ...preset(j),
+                        ...sitePreset(p, j),
+                        finish: {},
+                        cladding: 0,
                         custom: {},
                         hidden: p.hidden.filter((l) => l !== "House"),
                       })
@@ -31,6 +43,11 @@ export function Gallery({ p, apply, so }: Props) {
                     <b>{v.name}</b>
                     <span>
                       {v.floors} {v.floors === 1 ? "floor" : "floors"}
+                      {j === 8
+                        ? " · ~68 × 54 m"
+                        : j === 9
+                          ? " · ~32 × 24 m"
+                          : ""}
                     </span>
                   </button>
                 ),
@@ -40,7 +57,8 @@ export function Gallery({ p, apply, so }: Props) {
       ))}
       <p>
         Choose a starting design. This resets floors and generated room edits.
-        Your land and drawings stay in place.
+        Towers use estimated plot sizes. Switching back restores your previous
+        plot.
       </p>
     </>
   );
@@ -58,14 +76,22 @@ export function Rooms({
   return (
     <g pointerEvents="none">
       <RoomAreas p={p} level={level} so={so} preview />
-      {Array.from({ length: p.units - 1 }, (_, i) => (
-        <path
-          key={i}
-          d={`M${c.x + (c.h * (i + 1)) / p.units} ${c.z}v${c.d}`}
-          stroke="#183454"
-          strokeWidth=".17"
-        />
-      ))}
+      {p.units > 1 &&
+        Array.from({ length: p.units }, (_, i) => {
+          const u = unitBox(p, level, i);
+          return (
+            <rect
+              key={i}
+              x={u.x}
+              y={u.z}
+              width={u.w}
+              height={u.d}
+              fill="none"
+              stroke="#183454"
+              strokeWidth=".1"
+            />
+          );
+        })}
     </g>
   );
 }
@@ -92,7 +118,7 @@ export function Level({
 export function Planner({ p, apply, so }: Props) {
   const [draft, update] = useState(p),
     [level, set] = useState(0);
-  const apt = p.style >= 4,
+  const apt = apartment(p.style),
     c = calc(draft),
     total = draft.rooms.reduce((a, b) => a + b, 0);
   function step(
@@ -130,8 +156,12 @@ export function Planner({ p, apply, so }: Props) {
       <div>
         <b>{apt ? "Rooms in each apartment" : "Rooms in the whole house"}</b>
         {apt &&
-          step("Homes per floor", draft.units, 1, 4, (units) =>
-            update({ ...draft, units }),
+          step(
+            "Homes per floor",
+            draft.units,
+            draft.style === 8 ? Math.min(3, draft.units) : 1,
+            draft.style === 8 ? 18 : 4,
+            (units) => update({ ...draft, units }),
           )}
         {draft.rooms.map((n, i) =>
           step(
@@ -167,12 +197,15 @@ export function Planner({ p, apply, so }: Props) {
           <Rooms p={draft} level={level} so={so} />
         </svg>
         <b>
-          {fmt(c.foot / draft.units)} m²{" "}
-          {apt ? "per apartment · " + total + " rooms each" : "per floor"}
+          {fmt(
+            (c.foot * (draft.style === 8 && level >= 5 ? 0.75 : 1)) /
+              draft.units,
+          )}{" "}
+          m² {apt ? "per apartment · " + total + " rooms each" : "per floor"}
         </b>
         <p>
           {apt
-            ? "Each floor repeats this layout. Thick lines separate homes."
+            ? "Thick lines separate homes. Areas are averages for this floor."
             : "Rooms are spread across floors. Switch floors to see where they go."}{" "}
           Areas are approximate, before walls, stairs and corridors.
         </p>

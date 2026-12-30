@@ -30,6 +30,14 @@ export type Drawing = {
   b: Point;
 };
 export type Land = {
+  finish?: Partial<
+    Record<"wall" | "accent" | "glass" | "roof" | "fence", string>
+  >;
+  cladding?: number;
+  previousPlot?: Pick<
+    Land,
+    "length" | "width" | "coverage" | "height" | "gaps" | "align"
+  >;
   align?: Point;
   custom?: Record<string, RoomEdit>;
   style: number;

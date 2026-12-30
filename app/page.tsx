@@ -32,7 +32,8 @@ import { calc, fmt } from "@/lib/calc";
 import { prompt } from "@/lib/prompts";
 import Scene from "@/components/Scene";
 import { Gallery, Planner } from "@/components/Planner";
-import { designs } from "@/lib/designs";
+import { Finishes } from "@/components/Finishes";
+import { apartment, tower, designs } from "@/lib/designs";
 import Walk from "@/components/Walk";
 import { DoorOpen } from "lucide-react";
 import Plan from "@/components/Plan";
@@ -226,7 +227,7 @@ export default function Page() {
                 {t("Plan rooms", "Qorshee qolalka")}
                 <span>
                   {p.rooms[0]} bed · {p.rooms[1]} bath
-                  {p.style >= 4 ? " / unit" : ""}
+                  {apartment(p.style) ? " / unit" : ""}
                 </span>
               </button>
             </div>
@@ -263,6 +264,35 @@ export default function Page() {
                     change={(width) => edit({ width })}
                   />
                 </div>
+                {tower(p.style) && (
+                  <p className="towerNote">
+                    {p.style === 8 ? (
+                      <>
+                        <a
+                          href="https://dahabshiil.realestate/developments/dahab-tower"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          25 storeys
+                        </a>{" "}
+                        ·{" "}
+                        <a
+                          href="https://majestylimited.com/dahab-tower.html"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          64,000 m² built-up
+                        </a>{" "}
+                        reported. Model uses five podium levels and 75% upper
+                        plates.{" "}
+                      </>
+                    ) : (
+                      <>Cadani Tower 2 is an illustrative preset. </>
+                    )}
+                    Plot and height estimated. Current model · {fmt(c.gross)} m²
+                    gross · {fmt(p.floors * 3.2)} m high.
+                  </p>
+                )}
                 <label>{t("Road sides", "Dhinacyada waddada")}</label>
                 <button
                   className="linkAction"
@@ -302,7 +332,9 @@ export default function Page() {
                   index={p.floors - 1}
                   change={(i) => edit({ floors: i + 1 })}
                   options={Array.from(
-                    { length: p.style >= 8 ? 25 : p.style >= 4 ? 15 : 4 },
+                    {
+                      length: tower(p.style) ? 25 : apartment(p.style) ? 15 : 4,
+                    },
                     (_, i) =>
                       i
                         ? i + 1 + " " + t("floors", "dabaq") + " (G+" + i + ")"
@@ -342,9 +374,12 @@ export default function Page() {
                   wide
                   label="Exterior finish"
                   index={finishes.indexOf(p.material)}
-                  change={(i) => edit({ material: finishes[i] })}
+                  change={(i) =>
+                    edit({ material: finishes[i], finish: {}, cladding: 0 })
+                  }
                   options={finishes}
                 />
+                <Finishes p={p} edit={edit} />
               </details>
               <details open>
                 <summary>
@@ -543,7 +578,7 @@ export default function Page() {
                 </b>
                 <p>
                   {fmt(c.area)} m² ÷ 400 m² per boos = {+c.boos.toFixed(4)}{" "}
-                  boos. {fmt(c.foot * p.floors)} m² gross floor area.{" "}
+                  boos. {fmt(c.gross)} m² gross floor area.{" "}
                   {fmt(c.area - c.foot)} m² yard / Barxad.
                 </p>
                 <h3>Compound wall estimate</h3>

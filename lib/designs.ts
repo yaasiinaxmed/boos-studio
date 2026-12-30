@@ -51,9 +51,9 @@ export const designs = [
   },
   {
     name: "Dahab Tower",
-    floors: 20,
+    floors: 25,
     detail: "Curved blue curtain walls, twin wings and a shared podium",
-    accent: "#3377a1",
+    accent: "#cfdfec",
   },
   {
     name: "Cadani Tower 2",
@@ -61,7 +61,47 @@ export const designs = [
     detail: "White and silver apartment block, corner balconies and red fins",
     accent: "#a12b32",
   },
+  {
+    name: "Palm villa",
+    floors: 2,
+    detail:
+      "White stucco volumes, framed entry, walnut battens, corner glazing and a stone garden wall",
+    accent: "#75432a",
+  },
 ] as const;
+export const apartment = (i: number) => i >= 4 && i <= 9;
+export const tower = (i: number) => i === 8 || i === 9;
+export function sitePreset(p: Land, style: number): Partial<Land> {
+  const { length, width, coverage, gaps, height, align } = p;
+  const saved = p.previousPlot ?? {
+    length,
+    width,
+    coverage,
+    gaps,
+    height,
+    align,
+  };
+  const minX = Math.max(0, ...p.drawings.flatMap((d) => [d.a[0], d.b[0]]));
+  const minZ = Math.max(0, ...p.drawings.flatMap((d) => [d.a[1], d.b[1]]));
+  if (!tower(style))
+    return p.previousPlot
+      ? {
+          ...saved,
+          length: Math.max(minX, saved.length),
+          width: Math.max(minZ, saved.width),
+          previousPlot: undefined,
+        }
+      : {};
+  return {
+    previousPlot: saved,
+    length: Math.max(minX, style === 8 ? 68 : 32),
+    width: Math.max(minZ, style === 8 ? 54 : 24),
+    height: 0,
+    align: [0.5, 0.5],
+    coverage: 100,
+    gaps: { North: 2, South: 2, East: 2, West: 2 },
+  };
+}
 export const names = [
   "Bedroom",
   "Bathroom",
@@ -93,20 +133,48 @@ export const colors = [
   "#dce4eb",
 ];
 export function preset(style: number) {
-  const apt = style >= 4;
+  const apt = apartment(style);
   return {
     style,
     floors: designs[style].floors,
-    units: apt ? 2 : 1,
+    units: style === 8 ? 12 : apt ? 2 : 1,
     rooms: apt ? [2, 1, 1, 1, 0, 0, 0, 0] : [3, 2, 1, 1, 1, 0, 0, 0],
     material: [1, 2, 4].includes(style)
       ? "Sand stucco & teak"
       : "Ivory plaster & teak",
   };
 }
+// Place apartments into the occupied quadrants of the Dahab floor plate.
+export function unitBox(p: Land, level: number, unit: number) {
+  const c = calc(p);
+  if (p.style !== 8 || p.units < 3)
+    return {
+      x: c.x + (unit * c.h) / p.units,
+      z: c.z,
+      w: c.h / p.units,
+      d: c.d,
+    };
+  const upper = level >= 5;
+  const north = upper ? Math.round((p.units * 2) / 3) : Math.ceil(p.units / 2);
+  const lower = unit >= north;
+  const index = lower ? unit - north : unit;
+  const count = lower ? p.units - north : north;
+  const span = lower && upper ? c.h / 2 : c.h;
+  const rows = count >= 4 && span / count < c.d / 4 ? 2 : 1;
+  const mid = Math.ceil(count / rows);
+  const second = index >= mid;
+  const cols = second ? count - mid : mid;
+  const w = span / cols,
+    d = c.d / (2 * rows);
+  return {
+    x: c.x + c.h - span + (second ? index - mid : index) * w,
+    z: c.z + (lower ? c.d / 2 : 0) + (second ? d : 0),
+    w,
+    d,
+  };
+}
 export function layout(p: Land, level: number) {
-  const { h, d, x, z } = calc(p),
-    apt = p.style >= 4;
+  const apt = apartment(p.style);
   const cells: {
     row: number;
     rowKey: string;
@@ -130,12 +198,12 @@ export function layout(p: Land, level: number) {
   );
   const types = apt ? list : items;
   if (!types.length) return cells;
-  const width = h / p.units;
-  const rows = Math.max(
-    1,
-    Math.min(types.length, Math.round(Math.sqrt((types.length * d) / width))),
-  );
   for (let unit = 0; unit < p.units; unit++) {
+    const { x, z, w: width, d } = unitBox(p, level, unit);
+    const rows = Math.max(
+      1,
+      Math.min(types.length, Math.round(Math.sqrt((types.length * d) / width))),
+    );
     const seen = Array<number>(names.length).fill(0);
     const groups = Array.from({ length: rows }, (_, r) =>
       types
@@ -161,7 +229,7 @@ export function layout(p: Land, level: number) {
       const depth = (d * heights[r]) / totalHeight;
       bottom -= depth;
       const total = row.reduce((n, item) => n + item.weight, 0);
-      let left = x + unit * width;
+      let left = x;
       for (const { type, key, custom, weight } of row) {
         const span = (width * weight) / total;
         const w = Math.min(p.length, custom?.w ?? span),
@@ -195,8 +263,8 @@ export function balanceRoom(p: Land, key: string, w: number, d: number) {
   if (!selected) return;
   const own = rooms.filter((r) => r.row === selected.row);
   const rows = [...new Map(rooms.map((r) => [r.row, r])).values()];
-  const c = calc(p),
-    width = c.h / p.units;
+  const c = unitBox(p, level, unit),
+    width = c.w;
   if (
     rooms.some((r) => {
       const v = p.custom?.[r.key];

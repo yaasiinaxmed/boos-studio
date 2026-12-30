@@ -7,8 +7,12 @@ export function calc(p: Land) {
   const u = l - g.East - g.West,
     v = w - g.North - g.South;
   const scale = Math.min(1, Math.sqrt((area * p.coverage) / 100 / (u * v)));
-  const h = u * scale,
-    d = v * scale,
+  const target = u * v * scale * scale;
+  const h =
+      p.style === 10
+        ? Math.min(u, Math.max(target / v, Math.sqrt(target * 1.12)))
+        : u * scale,
+    d = p.style === 10 ? target / h : v * scale,
     x = g.West + (u - h) * (p.align?.[0] ?? 0.5),
     z = g.North + (v - d) * (p.align?.[1] ?? 0.5);
   const clearance = {
@@ -41,6 +45,10 @@ export function calc(p: Land) {
     wallLength,
     blocks,
     foot: h * d,
+    gross:
+      h *
+      d *
+      (p.style === 8 ? p.floors - Math.max(0, p.floors - 5) * 0.25 : p.floors),
     low: value(Math.min(p.low, p.high)),
     high: value(Math.max(p.low, p.high)),
   };
