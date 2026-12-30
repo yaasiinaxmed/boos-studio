@@ -16,6 +16,10 @@ export type RoomEdit = {
   color?: string;
   x?: number;
   z?: number;
+  w?: number;
+  d?: number;
+  weight?: number;
+  rowWeight?: number;
   removed?: boolean;
 };
 export type Drawing = {
@@ -26,6 +30,7 @@ export type Drawing = {
   b: Point;
 };
 export type Land = {
+  align?: Point;
   custom?: Record<string, RoomEdit>;
   style: number;
   rooms: number[];

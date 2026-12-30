@@ -1,4 +1,5 @@
 "use client";
+import { LayerPanel } from "@/components/LayerPanel";
 import Choice from "@/components/Choice";
 import { useState, useCallback, useEffect, useRef } from "react";
 import {
@@ -15,8 +16,6 @@ import {
   BrickWall,
   ChevronDown,
   PenTool,
-  Eye,
-  EyeOff,
   X,
   Copy,
   Scan,
@@ -28,7 +27,7 @@ import {
   Grid2x2,
   PanelLeft,
 } from "lucide-react";
-import { initial, layers, sides, type Land } from "@/types/land";
+import { initial, sides, type Land } from "@/types/land";
 import { calc, fmt } from "@/lib/calc";
 import { prompt } from "@/lib/prompts";
 import Scene from "@/components/Scene";
@@ -133,6 +132,9 @@ export default function Page() {
   const directions = sides.map((s, i) =>
     t(s, ["Waqooyi", "Bari", "Koofur", "Galbeed"][i]),
   );
+  const [floor, setLevel] = useState(0),
+    level = Math.min(floor, p.floors - 1);
+  const zero = { North: 0, South: 0, West: 0, East: 0 };
   const g = p.gaps;
   const stats = [
     [Scan, t("Plot area", "Bedka"), fmt(c.area), "m²"],
@@ -230,28 +232,7 @@ export default function Page() {
             </div>
           )}
           {layer ? (
-            <section>
-              {layers.map((l) => (
-                <button
-                  key={l}
-                  className="layer"
-                  onClick={() =>
-                    edit({
-                      hidden: p.hidden.includes(l)
-                        ? p.hidden.filter((v) => v !== l)
-                        : [...p.hidden, l],
-                    })
-                  }
-                >
-                  {l}
-                  {p.hidden.includes(l) ? <EyeOff /> : <Eye />}
-                </button>
-              ))}
-              <p>
-                Hide the house to inspect custom partitions in 3D. Measurements
-                appear in 2D only.
-              </p>
-            </section>
+            <LayerPanel {...{ p, so, edit, level, setLevel }} />
           ) : (
             <>
               <details open>
@@ -283,6 +264,13 @@ export default function Page() {
                   />
                 </div>
                 <label>{t("Road sides", "Dhinacyada waddada")}</label>
+                <button
+                  className="linkAction"
+                  aria-pressed={!p.roads.length}
+                  onClick={() => edit({ roads: [] })}
+                >
+                  {t("No streets", "Waddo la’aan")}
+                </button>
                 <div className="row">
                   {sides.map((s, i) => (
                     <button
@@ -329,13 +317,21 @@ export default function Page() {
                   aria-label="Coverage"
                   type="range"
                   min="10"
-                  max="95"
+                  max="100"
                   value={p.coverage}
                   style={{
-                    background: `linear-gradient(90deg,#2563eb ${(p.coverage - 10) / 0.85}%,#e6eaf0 0)`,
+                    background: `linear-gradient(90deg,#2563eb ${(p.coverage - 10) / 0.9}%,#e6eaf0 0)`,
                   }}
                   onChange={(e) => edit({ coverage: +e.target.value })}
                 />
+                <div className="row shortcuts">
+                  <button onClick={() => edit({ gaps: zero })}>
+                    {t("No setbacks", "Xad la’aan")}
+                  </button>
+                  <button onClick={() => edit({ gaps: zero, coverage: 100 })}>
+                    {t("Use full plot", "Dhulka oo dhan")}
+                  </button>
+                </div>
                 {c.foot + 0.001 < (c.area * p.coverage) / 100 && (
                   <p>
                     Setbacks limit coverage to {fmt((c.foot / c.area) * 100)}%.
@@ -358,11 +354,17 @@ export default function Page() {
                 </summary>
                 <Field
                   label={t("Wall height", "Dhererka darbiga")}
-                  min={0.5}
+                  min={0}
                   max={4}
                   value={p.height}
                   change={(height) => edit({ height })}
                 />
+                <p>
+                  {c.walls.length
+                    ? "Wall on " + c.walls.join(", ")
+                    : "No separate compound wall."}{" "}
+                  Edges with less than 0.28 m of space are skipped.
+                </p>
                 {c.gate && c.clearance[c.gate] < 5 && (
                   <p>Increase the {c.gate} setback to 5 m for parking.</p>
                 )}
@@ -378,7 +380,7 @@ export default function Page() {
                     <Field
                       key={s}
                       label={directions[i]}
-                      min={0.5}
+                      min={0}
                       max={fmt(
                         (i % 2 ? p.length : p.width) -
                           2 -
@@ -432,7 +434,14 @@ export default function Page() {
         {view === 2 ? (
           <Walk p={p} so={so} report={report} />
         ) : view ? (
-          <Plan so={so} key={view} p={p} edit={edit} />
+          <Plan
+            level={level}
+            setFloor={setLevel}
+            so={so}
+            key={view}
+            p={p}
+            edit={edit}
+          />
         ) : (
           <Scene
             {...{ p, angle, setAngle: aim, sun, report }}
@@ -539,8 +548,8 @@ export default function Page() {
                 </p>
                 <h3>Compound wall estimate</h3>
                 <p>
-                  {c.blocks} blocks assuming 400 × 200 mm nominal faces, single
-                  thickness and 5% waste.{" "}
+                  {c.blocks} blocks for {fmt(c.wallLength)} m of wall assuming
+                  400 × 200 mm nominal faces, single thickness and 5% waste.{" "}
                   {c.gate ? "Excludes a 3.6 m gate." : ""} Excludes pillars and
                   foundations.
                 </p>

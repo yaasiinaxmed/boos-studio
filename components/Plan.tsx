@@ -1,6 +1,7 @@
+import { LineEditor } from "./LayerPanel";
 import { useRoomEditor, RoomAreas } from "./RoomEditor";
 import { Level } from "./Planner";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { calc, fmt } from "@/lib/calc";
 import { sides } from "@/types/land";
 import type { Drawing, Land, Point } from "@/types/land";
@@ -13,11 +14,14 @@ import {
 } from "lucide-react";
 export default function Plan({
   p,
-
+  level,
+  setFloor,
   so,
   edit,
 }: {
   p: Land;
+  level: number;
+  setFloor: (v: number) => void;
 
   so: boolean;
   edit: (patch: Partial<Land>) => void;
@@ -39,15 +43,58 @@ export default function Plan({
       Math.min(W, Math.max(0, Math.round(a.y * 4) / 4)),
     ];
   };
-  const [floor, setFloor] = useState(0),
-    level = Math.min(floor, p.floors - 1);
   const { begin, shift, cancel, editor } = useRoomEditor(p, edit, point);
+  const [line, openLine] = useState<number>();
+  const moving = useRef<{
+    i: number;
+    node: SVGGElement;
+    origin: Point;
+    pointer: number;
+  } | null>(null);
+  function release() {
+    moving.current?.node.removeAttribute("transform");
+    moving.current = null;
+    cancel();
+  }
+  function dragLine(e: React.PointerEvent<SVGSVGElement>, finish = false) {
+    const active = moving.current;
+    if (!active || e.pointerId !== active.pointer) return;
+    const { i, node, origin } = active,
+      { a, b } = p.drawings[i];
+    const q = point(e);
+    const dx = Math.max(
+      -Math.min(a[0], b[0]),
+      Math.min(L - Math.max(a[0], b[0]), q[0] - origin[0]),
+    );
+    const dz = Math.max(
+      -Math.min(a[1], b[1]),
+      Math.min(W - Math.max(a[1], b[1]), q[1] - origin[1]),
+    );
+    if (!finish) {
+      node.setAttribute("transform", `translate(${dx} ${dz})`);
+      return;
+    }
+    release();
+    if (!dx && !dz) openLine(i);
+    else
+      edit({
+        drawings: p.drawings.map((drawing, j) =>
+          i !== j
+            ? drawing
+            : {
+                ...drawing,
+                a: [a[0] + dx, a[1] + dz],
+                b: [b[0] + dx, b[1] + dz],
+              },
+        ),
+      });
+  }
   const dims = !p.hidden.includes("Dimensions");
   const lot = (
     <rect
       width={L}
       height={W}
-      fill={"#f0f6e8"}
+      fill={p.hidden.includes("Landscape") ? "#fff" : "#f0f6e8"}
       stroke="#2466e0"
       strokeWidth={0.1 * k}
     />
@@ -60,6 +107,14 @@ export default function Plan({
         </div>
       )}
       {editor}
+      {line !== undefined && (
+        <LineEditor
+          p={p}
+          edit={edit}
+          i={line}
+          close={() => openLine(undefined)}
+        />
+      )}
       <svg
         letterSpacing="0"
         textRendering="geometricPrecision"
@@ -71,13 +126,29 @@ export default function Plan({
         textAnchor="middle"
         fill="#233a53"
         onPointerMove={(e) => {
-          if (tool === "Select") shift(e);
+          if (moving.current) dragLine(e);
+          else if (tool === "Select") shift(e);
           else if (start) move(point(e));
         }}
-        onPointerUp={(e) => shift(e, true)}
-        onPointerCancel={cancel}
-        onLostPointerCapture={cancel}
+        onPointerUp={(e) =>
+          moving.current ? dragLine(e, true) : shift(e, true)
+        }
+        onPointerCancel={release}
+        onLostPointerCapture={release}
         onPointerDown={(e) => {
+          const node = (e.target as Element).closest<SVGGElement>(
+            "[data-line]",
+          );
+          if (tool === "Select" && node && e.isPrimary) {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            moving.current = {
+              node,
+              i: Number(node.dataset.line),
+              origin: point(e),
+              pointer: e.pointerId,
+            };
+            return;
+          }
           if (tool === "Select" || tool === "Erase")
             return begin(e, tool === "Erase");
           const b = point(e);
@@ -129,15 +200,22 @@ export default function Plan({
           </pattern>
         </defs>
         <rect width={L} height={W} fill="url(#grid)" />
-        {!p.hidden.includes("Boundary") && (
-          <rect
-            width={L}
-            height={W}
-            stroke="#304760"
-            fill="none"
-            strokeWidth=".2"
-          />
-        )}
+        {!p.hidden.includes("Boundary") &&
+          c.walls.map((side) => (
+            <path
+              key={side}
+              d={
+                {
+                  North: "M0 0h" + L,
+                  West: "M0 0v" + W,
+                  South: "M0 " + W + "h" + L,
+                  East: "M" + L + " 0v" + W,
+                }[side]
+              }
+              stroke="#304760"
+              strokeWidth=".2"
+            />
+          ))}
         {c.gate && !p.hidden.includes("Boundary") && (
           <g
             transform={
@@ -246,6 +324,7 @@ export default function Plan({
             kind === "Room" && i < p.drawings.length ? null : (
               <g
                 key={i}
+                data-line={i}
                 onPointerDown={() => {
                   if (tool === "Erase")
                     edit({ drawings: p.drawings.filter((_, j) => j !== i) });
@@ -262,7 +341,17 @@ export default function Plan({
                     height={Math.abs(y - v)}
                   />
                 ) : (
-                  <line x1={x} y1={y} x2={u} y2={v} />
+                  <>
+                    <line
+                      x1={x}
+                      y1={y}
+                      x2={u}
+                      y2={v}
+                      stroke="transparent"
+                      strokeWidth={0.48 * k}
+                    />
+                    <line x1={x} y1={y} x2={u} y2={v} />
+                  </>
                 )}
                 <text
                   stroke="white"
@@ -305,7 +394,7 @@ export default function Plan({
           ))}
         </div>
         {tool === "Select"
-          ? "Tap a room to edit · Drag to move"
+          ? "Tap a room to resize · Drag to move"
           : tool === "Erase"
             ? "Select a room or drawing to remove"
             : start

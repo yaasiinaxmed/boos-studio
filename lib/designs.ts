@@ -108,6 +108,10 @@ export function layout(p: Land, level: number) {
   const { h, d, x, z } = calc(p),
     apt = p.style >= 4;
   const cells: {
+    row: number;
+    rowKey: string;
+    weight: number;
+    rowWeight: number;
     key: string;
     x: number;
     z: number;
@@ -133,37 +137,93 @@ export function layout(p: Land, level: number) {
   );
   for (let unit = 0; unit < p.units; unit++) {
     const seen = Array<number>(names.length).fill(0);
-    for (let r = 0; r < rows; r++) {
-      const row = types.slice(
-        Math.floor((r * types.length) / rows),
-        Math.floor(((r + 1) * types.length) / rows),
-      );
-      const size = (i: number) => [12, 5, 9, 17, 10, 8, 11, 5][i];
-      const total = row.reduce((n, i) => n + size(i), 0);
+    const groups = Array.from({ length: rows }, (_, r) =>
+      types
+        .slice(
+          Math.floor((r * types.length) / rows),
+          Math.floor(((r + 1) * types.length) / rows),
+        )
+        .map((type) => {
+          const key = [level, unit, type, seen[type]++].join("-");
+          const custom = p.custom?.[key];
+          return {
+            type,
+            key,
+            custom,
+            weight: custom?.weight ?? [12, 5, 9, 17, 10, 8, 11, 5][type],
+          };
+        }),
+    );
+    const heights = groups.map((group) => group[0].custom?.rowWeight ?? 1);
+    const totalHeight = heights.reduce((a, b) => a + b, 0);
+    let bottom = z + d;
+    for (const [r, row] of groups.entries()) {
+      const depth = (d * heights[r]) / totalHeight;
+      bottom -= depth;
+      const total = row.reduce((n, item) => n + item.weight, 0);
       let left = x + unit * width;
-      for (const type of row) {
-        const w = (width * size(type)) / total;
-        const key = [level, unit, type, seen[type]++].join("-");
-        const custom = p.custom?.[key];
+      for (const { type, key, custom, weight } of row) {
+        const span = (width * weight) / total;
+        const w = Math.min(p.length, custom?.w ?? span),
+          size = Math.min(p.width, custom?.d ?? depth);
         if (!custom?.removed)
           cells.push({
             key,
-            x: Math.max(0, Math.min(p.length - w, custom?.x ?? left)),
-            z: Math.max(
-              0,
-              Math.min(
-                p.width - d / rows,
-                custom?.z ?? z + (d * (rows - r - 1)) / rows,
-              ),
-            ),
-            w,
-            d: d / rows,
             type,
             unit,
+            row: r,
+            rowKey: row[0].key,
+            weight,
+            rowWeight: heights[r],
+            x: Math.max(0, Math.min(p.length - w, custom?.x ?? left)),
+            z: Math.max(0, Math.min(p.width - size, custom?.z ?? bottom)),
+            w,
+            d: size,
           });
-        left += w;
+        left += span;
       }
     }
   }
   return cells;
+}
+
+// Change the share assigned to one room and its row while keeping the unit bounds fixed.
+export function balanceRoom(p: Land, key: string, w: number, d: number) {
+  const [level, unit] = key.split("-").map(Number);
+  const rooms = layout(p, level).filter((r) => r.unit === unit);
+  const selected = rooms.find((r) => r.key === key);
+  if (!selected) return;
+  const own = rooms.filter((r) => r.row === selected.row);
+  const rows = [...new Map(rooms.map((r) => [r.row, r])).values()];
+  const c = calc(p),
+    width = c.h / p.units;
+  if (
+    rooms.some((r) => {
+      const v = p.custom?.[r.key];
+      return v?.x != null || v?.z != null || v?.w != null || v?.d != null;
+    }) ||
+    Math.abs(rooms.reduce((n, r) => n + r.w * r.d, 0) - width * c.d) > 0.0001
+  )
+    return;
+  const otherWidth = own
+    .filter((r) => r !== selected)
+    .reduce((n, r) => n + r.weight, 0);
+  const otherDepth = rows
+    .filter((r) => r.row !== selected.row)
+    .reduce((n, r) => n + r.rowWeight, 0);
+  const custom = { ...p.custom };
+  if (otherWidth && w > 0 && w < width)
+    custom[key] = { ...custom[key], weight: (otherWidth * w) / (width - w) };
+  if (otherDepth && d > 0 && d < c.d)
+    custom[selected.rowKey] = {
+      ...custom[selected.rowKey],
+      rowWeight: (otherDepth * d) / (c.d - d),
+    };
+  return {
+    custom,
+    width,
+    depth: c.d,
+    horizontal: !!otherWidth,
+    vertical: !!otherDepth,
+  };
 }

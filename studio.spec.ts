@@ -211,3 +211,68 @@ test("walk through both towers and enter another apartment", async ({
   await page.mouse.up();
   expect(errors).toEqual([]);
 });
+import { balanceRoom } from "./lib/designs";
+test("balance both axes without moving an adjacent apartment", () => {
+  const p = { ...initial, ...preset(5) };
+  const first = layout(p, 0)[0];
+  const custom = balanceRoom(p, first.key, 3, 4)!.custom;
+  const result = layout({ ...p, custom }, 0);
+  expect(result[0].w).toBeCloseTo(3);
+  expect(result[0].d).toBeCloseTo(4);
+  expect(result.filter((r) => r.unit === 1)).toEqual(
+    layout(p, 0).filter((r) => r.unit === 1),
+  );
+  expect(result.reduce((n, r) => n + r.w * r.d, 0)).toBeCloseTo(calc(p).foot);
+  expect(
+    calc({
+      ...p,
+      gaps: { North: 0, South: 0, West: 0, East: 0 },
+      roads: [],
+      coverage: 100,
+    }),
+  ).toMatchObject({ foot: 300, blocks: 0, walls: [] });
+});
+test("full plot, custom room dimensions and detailed layers", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:3150");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.getByText("Choose a design").click();
+  await page.getByText("Garden villa").click();
+  await button("No streets").click();
+  await button("Use full plot").click();
+  await expect(page.locator("footer")).toContainText("Footprint300");
+  await button("2D Plan").click();
+  await expect(page.locator(".plan")).not.toContainText("road");
+  await button("Layers").click();
+  await page.locator(".object").first().click();
+  await page.getByLabel("Room width (m)").fill("6");
+  await page.getByLabel("Room depth (m)").fill("5");
+  await button("Save room").click();
+  await expect(page.locator(".object").first()).toContainText("30 m²");
+  await expect(page.locator(".plan [data-room]").first()).toContainText(
+    "30 m²",
+  );
+  await button("Wall").click();
+  await page.mouse.click(650, 350);
+  await page.mouse.click(760, 350);
+  await page.locator(".inspector .object").last().click();
+  await page.getByLabel("End south").fill("9");
+  await button("Save drawing").click();
+  await expect(page.locator("[data-line] line").last()).toHaveAttribute(
+    "y2",
+    "9",
+  );
+  await button("Select").click();
+  const line = page.locator("[data-line]").first();
+  const b = await line.boundingBox();
+  await page.mouse.move(b!.x + b!.width / 2, b!.y + b!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b!.x + b!.width / 2, b!.y + b!.height / 2 + 32);
+  await page.mouse.up();
+  await expect(page.locator("[data-line] line").last()).not.toHaveAttribute(
+    "y2",
+    "9",
+  );
+});

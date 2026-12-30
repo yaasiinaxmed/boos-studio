@@ -96,7 +96,7 @@ export function model(p: Land, sun: boolean) {
       for (let i = 0.5; i < len; i += 1)
         edge(i, 0.012, -0.4, 0.018, 0.01, 0.78, "#a9aaa8");
     }
-    if (visible("Boundary")) {
+    if (visible("Boundary") && c.walls.includes(side)) {
       const gate = c.gate === side;
       for (const [a, b] of gate
         ? [
@@ -183,6 +183,7 @@ export function model(p: Land, sun: boolean) {
         box(L / 2, 0.04, i, 1.6, 0.08, 0.58, stone);
   }
   if (visible("House")) {
+    const firstPart = parts.length;
     const base = p.material.startsWith("Sand")
       ? "#e3c49f"
       : p.material.startsWith("Slate")
@@ -716,6 +717,25 @@ export function model(p: Land, sun: boolean) {
           "#456276",
         );
     }
+    // Keep balconies, roof overhangs and porches inside the plot on tight sites.
+    const building = parts.slice(firstPart);
+    const bounds = new T.Box3();
+    for (const part of building) {
+      part.computeBoundingBox();
+      bounds.union(part.boundingBox!);
+    }
+    const size = bounds.getSize(new T.Vector3());
+    const sx = Math.min(1, L / size.x),
+      sz = Math.min(1, W / size.z);
+    const dx = Math.max(
+      -L / 2 - bounds.min.x * sx,
+      Math.min(0, L / 2 - bounds.max.x * sx),
+    );
+    const dz = Math.max(
+      -W / 2 - bounds.min.z * sz,
+      Math.min(0, W / 2 - bounds.max.z * sz),
+    );
+    for (const part of building) part.scale(sx, 1, sz).translate(dx, 0, dz);
   }
   if (visible("Drawings"))
     for (const { kind, a, b } of p.drawings) {
