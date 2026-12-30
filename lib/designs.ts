@@ -68,6 +68,12 @@ export const designs = [
       "White stucco volumes, framed entry, walnut battens, corner glazing and a stone garden wall",
     accent: "#75432a",
   },
+  {
+    name: "Villa Somalia",
+    floors: 2,
+    detail: "Limestone, dark timber wings and a four-column entrance",
+    accent: "#402e2b",
+  },
 ] as const;
 export const apartment = (i: number) => i >= 4 && i <= 9;
 export const tower = (i: number) => i === 8 || i === 9;
@@ -139,9 +145,12 @@ export function preset(style: number) {
     floors: designs[style].floors,
     units: style === 8 ? 12 : apt ? 2 : 1,
     rooms: apt ? [2, 1, 1, 1, 0, 0, 0, 0] : [3, 2, 1, 1, 1, 0, 0, 0],
-    material: [1, 2, 4].includes(style)
-      ? "Sand stucco & teak"
-      : "Ivory plaster & teak",
+    material:
+      style === 11
+        ? "Limestone & dark timber"
+        : [1, 2, 4].includes(style)
+          ? "Sand stucco & teak"
+          : "Ivory plaster & teak",
   };
 }
 // Place apartments into the occupied quadrants of the Dahab floor plate.

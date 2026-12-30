@@ -36,7 +36,14 @@ export function Finishes({
           </label>
         ))}
       </div>
-      <button onClick={() => edit({ finish: {}, cladding: 0 })}>
+      <button
+        onClick={() =>
+          edit({
+            finish: {},
+            cladding: p.material.startsWith("Limestone") ? 1 : 0,
+          })
+        }
+      >
         Reset colors & material
       </button>
     </div>

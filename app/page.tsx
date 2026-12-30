@@ -88,7 +88,12 @@ function Field({
     </label>
   );
 }
-const finishes = ["Ivory plaster & teak", "Sand stucco & teak", "Slate & oak"];
+const finishes = [
+  "Ivory plaster & teak",
+  "Sand stucco & teak",
+  "Slate & oak",
+  "Limestone & dark timber",
+];
 export default function Page() {
   const [history, save] = useState([initial]),
     [idx, index] = useState(0),
@@ -380,7 +385,11 @@ export default function Page() {
                   label="Exterior finish"
                   index={finishes.indexOf(p.material)}
                   change={(i) =>
-                    edit({ material: finishes[i], finish: {}, cladding: 0 })
+                    edit({
+                      material: finishes[i],
+                      finish: {},
+                      cladding: i === 3 ? 1 : 0,
+                    })
                   }
                   options={finishes}
                 />

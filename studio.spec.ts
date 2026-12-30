@@ -326,7 +326,7 @@ test("installable shell, portfolio and offline editing", async ({
   await page.reload();
   await expect(page.getByLabel("Length")).toHaveValue("28");
   await page.getByText("Choose a design").click();
-  await expect(page.locator(".catalog img")).toHaveCount(11);
+  await expect(page.locator(".catalog img")).toHaveCount(designs.length);
   await page.waitForFunction(() =>
     Array.from(
       document.querySelectorAll<HTMLImageElement>(".catalog img"),
@@ -353,4 +353,19 @@ test("plot metrics are read-only and project details remain editable", async ({
   await page.getByText("Save project details").click();
   await page.getByText("AI prompt builder").click();
   await expect(page.locator("textarea")).toHaveValue(/Lot 42/);
+});
+test("Villa Somalia supports editable finishes and upstairs walkthrough", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:3150");
+  await page.getByText("Choose a design").click();
+  await page.locator(".catalog").getByText("Villa Somalia").click();
+  await expect(page.getByLabel("Wall material")).toContainText("Limestone");
+  await page.getByLabel("roof color").fill("#456789");
+  await page.reload();
+  await expect(page.getByLabel("roof color")).toHaveValue("#456789");
+  await page.getByText("Walk inside").click();
+  await page.getByLabel("View floor").click();
+  await page.getByRole("option", { name: "Floor 2", exact: true }).click();
+  await expect(page.locator(".walk canvas")).toBeVisible();
 });

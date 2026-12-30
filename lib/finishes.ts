@@ -21,6 +21,14 @@ export function finishes(p: Land) {
     glass: p.style === 8 ? "#155584" : p.style === 5 ? "#216596" : "#324556",
     roof: p.style === 2 ? "#a43930" : p.style === 3 ? "#e9ca9d" : "#babbb5",
     fence: "#d5c5ae",
+    ...(p.material.startsWith("Limestone")
+      ? {
+          accent: "#402e2b",
+          wall: "#dac6aa",
+          glass: "#27435c",
+          roof: "#677381",
+        }
+      : {}),
     ...p.finish,
   };
 }

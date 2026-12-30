@@ -24,7 +24,7 @@ export function Gallery({ p, apply, so }: Props) {
           <div className="catalog">
             {designs.map(
               (v, j) =>
-                (j === 10 ? 0 : Math.floor(j / 4)) === i && (
+                (j >= 10 ? 0 : Math.floor(j / 4)) === i && (
                   <button
                     key={j}
                     aria-pressed={p.style === j}
@@ -33,7 +33,7 @@ export function Gallery({ p, apply, so }: Props) {
                         ...preset(j),
                         ...sitePreset(p, j),
                         finish: {},
-                        cladding: 0,
+                        cladding: j === 11 ? 1 : 0,
                         custom: {},
                         hidden: p.hidden.filter((l) => l !== "House"),
                       })

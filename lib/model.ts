@@ -1,3 +1,4 @@
+import { villaSomalia } from "./villaSomalia";
 import { finishes } from "./finishes";
 import { facadeMaterial } from "./surfaces";
 import * as T from "three";
@@ -15,7 +16,10 @@ export function model(p: Land, sun: boolean) {
     "@roof": [finish.roof, p.style === 2 || p.style === 3 ? 6 : 4],
     "@fence": [finish.fence, 1],
     "@glass": [sun ? finish.glass : "#ffd58e", sun ? 5 : 0],
-    "@accent": [finish.accent, p.style === 0 || p.style === 10 ? 3 : 4],
+    "@accent": [
+      finish.accent,
+      p.style === 0 || p.style === 10 || p.style === 11 ? 3 : 4,
+    ],
   };
   const parts: T.BufferGeometry[] = [];
   function add(
@@ -270,7 +274,9 @@ export function model(p: Land, sun: boolean) {
       trim = "@accent";
     const X = x + h / 2,
       Z = z + d / 2;
-    if (p.style === 8) {
+    if (p.style === 11) {
+      villaSomalia(add, X, Z, h, d, p.floors);
+    } else if (p.style === 8) {
       // One continuous rounded L wraps the terrace over the five-level base.
       const radius = Math.min(h, d) * 0.115;
       const podium = Math.min(5, p.floors);
@@ -897,7 +903,7 @@ export function model(p: Land, sun: boolean) {
           "#456276",
         );
     }
-    if (p.style !== 8 && p.style !== 10) {
+    if (p.style !== 8 && p.style !== 10 && p.style !== 11) {
       for (let floor = 0; floor < p.floors; floor++) {
         const y = floor * 3.2;
         for (const side of [-1, 1]) {
