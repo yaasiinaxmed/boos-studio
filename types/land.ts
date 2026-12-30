@@ -1,0 +1,57 @@
+export const sides = ["North", "East", "South", "West"] as const;
+export type Side = (typeof sides)[number];
+export const layers = [
+  "House",
+  "Boundary",
+  "Landscape",
+  "Roads",
+  "Dimensions",
+  "Drawings",
+] as const;
+export type Layer = (typeof layers)[number];
+export type Point = [number, number];
+export type Drawing = { kind: "Wall" | "Room" | "Measure"; a: Point; b: Point };
+export type Land = {
+  lot: string;
+  location: string;
+  length: number;
+  width: number;
+  floors: number;
+  coverage: number;
+  height: number;
+  roads: Side[];
+  gaps: Record<Side, number>;
+  material: string;
+  hidden: Layer[];
+  drawings: Drawing[];
+  price: number;
+  low: number;
+  high: number;
+  checks: string[];
+};
+export const initial: Land = {
+  lot: "Lot 1750",
+  location: "Yaaqshiid District, Mogadishu, Somalia",
+  length: 20,
+  width: 15,
+  floors: 2,
+  coverage: 40,
+  height: 1.8,
+  roads: ["South", "West"],
+  gaps: { North: 1.5, East: 2, South: 5, West: 2 },
+  material: "Ivory plaster & teak",
+  hidden: [],
+  drawings: [],
+  price: 0,
+  low: 2,
+  high: 8,
+  checks: [],
+};
+export const angles = [
+  "Perspective",
+  "Front",
+  "Left",
+  "Right",
+  "Rear",
+  "Aerial",
+];

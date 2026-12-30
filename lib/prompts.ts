@@ -1,0 +1,10 @@
+import { calc } from "./calc";
+import type { Land } from "../types/land";
+export function prompt(p: Land, angle: string, sun: boolean, mesh: boolean) {
+  const c = calc(p);
+  return `${mesh ? "Build an editable 3D architectural model with separate named meshes, metric units, PBR materials, lights and cameras" : "Render a realistic architectural visualization"} of ${p.lot}, ${p.location}.
+Plot ${p.length} m east-west × ${p.width} m north-south. Roads on ${p.roads.join(", ") || "no edges"}, adjoining lots elsewhere. ${c.gate ? "3.6 m gate on " + c.gate + " edge, centered 3 m from the " + (["South", "North"].includes(c.gate) ? "west" : "north") + " end. " + (c.clearance[c.gate] >= 5 ? "Add 3 × 5 m parking." : "Keep entry clear.") : "Closed perimeter."}
+Boundary wall ${p.height} m. Modern flat roof villa, ${p.floors} floors at 3.2 m each, ${p.material}, dark framed glazing, planted garden. Footprint ${c.h} × ${c.d} m. Actual setbacks in m ${JSON.stringify(c.clearance)}.
+Coordinates in metres from NW corner, east then south. Ground-level added partitions 0.15 m thick × 2.8 m high (rooms are rectangles, ignore measure annotations) ${JSON.stringify(p.drawings)}.
+Visible layers exclude ${p.hidden.join(", ") || "none"}. ${sun ? "Warm sunlight" : "Twilight"}. Camera ${angle} (front faces south). ${mesh ? "Include orthographic south, east, west, north, aerial and southwest overview cameras. Preserve dimensions and align all elements to the ground plane." : ""}`;
+}
