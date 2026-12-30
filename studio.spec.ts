@@ -70,3 +70,32 @@ test("view controls and exports", async ({ page }) => {
   await page.getByTitle("English / Soomaali").click();
   await expect(page.getByText("Bedka", { exact: false })).toBeVisible();
 });
+import { designs, layout, preset } from "./lib/designs";
+test("room layouts fill every footprint and preserve totals", () => {
+  designs.forEach((_, i) => {
+    const p = { ...initial, ...preset(i) };
+    const floors = Array.from({ length: p.floors }, (_, level) =>
+      layout(p, level),
+    );
+    floors.forEach((f) =>
+      expect(f.reduce((a, r) => a + r.w * r.d, 0)).toBeCloseTo(calc(p).foot),
+    );
+    p.rooms.forEach((n, j) =>
+      expect(floors.flat().filter((r) => r.type === j)).toHaveLength(
+        n * (i >= 4 ? p.floors * p.units : 1),
+      ),
+    );
+  });
+});
+test("choose apartments and edit bedroom count", async ({ page }) => {
+  await page.goto("http://localhost:3150");
+  await page.getByText("Choose a design").click();
+  await page.getByText("Ocean apartments").click();
+  await page.getByText("Plan rooms").click();
+  await page.getByLabel("Add Bedroom").click();
+  await page.getByText("Show my 2D plan").click();
+  await expect(page.locator(".plan").getByText("Bedroom")).toHaveCount(6);
+  await page.getByLabel("View floor").selectOption("8");
+  await page.getByText("AI prompt builder").click();
+  await expect(page.locator("textarea")).toHaveValue(/18 in total.*3 Bedroom/);
+});

@@ -1,16 +1,36 @@
 # Boos Studio
 
-A browser-based concept planner using Next.js App Router, TypeScript, Tailwind CSS and Three.js. No API keys or paid services. Use Node 22 LTS or newer, run `npm ci` and `npm run dev`, then open http://localhost:3000. For production use `npm run build` and `npm start`.
+[Open Boos Studio](https://boos.yasinahmed.xyz) · Developed by **Yasin Ahmed**
 
-## Workflow
+Free browser-based land and home planning for Somali plots. Explore a site in 3D, try a house or apartment style, then sketch a room plan. No account, paid API or external AI service is required.
 
-- Edit the lot header and properties. Length runs east–west and width north–south. Dimensions are in metres. Minimum setbacks constrain the centered footprint. Plot resizing respects existing drawing endpoints.
-- The first selected road in south, west, north, east priority gets a 3.6 m gate. A parking space needs 5 m clearance.
-- In 2D Plan, choose a drawing tool and tap two points. Re-select the tool to cancel. Use Erase on an item or undo. Room and wall drawings are ground-level additions. Hide House in Layers to inspect them independently. A solid mass represents the main building. Drawings do not change the massing estimates.
-- Select any bottom metric for block estimates, compounded land value scenarios and a verification checklist. Estimates exclude custom partitions. These are planning aids. Obtain local professional review before purchase or construction.
-- Switch EN / SO for key architectural labels. The map is schematic. It has no cadastral or geolocation data.
-- One project autosaves in local browser storage. Export JSON for a data snapshot, SVG from either drawing view, PNG from the WebGL canvas, or text prompts for external tools. No prompt is sent automatically. Clearing site data removes the saved project.
+![Garden villa](public/styles/2.webp) ![Ocean apartments](public/styles/5.webp)
 
-## Tests
+## Plan your first home
 
-Run `npm start -- -p 3150` after building. In a second terminal run `npm test` with Google Chrome installed. Tests cover the default plot calculations, setback limits, valuation, drawing, persistence, layer changes, camera selection, bilingual labels and prompt download.
+1. Open **Choose a design**. Pick one of four houses or four apartment designs. Changing designs replaces the finish, floors, unit count and room counts. Your land and manual drawings stay in place. Use Undo to go back.
+2. Set the plot size and roads. The sample site is Lot 1750 in Yaaqshiid, Mogadishu. It measures 20 × 15 m, with 300 m² of land, a 70 m perimeter and 0.75 boos. One boos here means 400 m².
+3. Use **Plan rooms** to add bedrooms, bathrooms, kitchens, living rooms, dining rooms, offices, guest rooms and laundry rooms. House counts cover the whole house. Apartment counts apply to each unit. For example, two apartments per floor over nine floors gives 18 homes.
+4. Select **Show my 2D plan** and change floors to review the color-coded layout. Use Layers to switch off Rooms to see footprint dimensions. Tap two points to draw a wall, room or measurement on the site. Select the tool again to cancel. Manual drawings are independent ground-level overlays shared across the floor previews.
+5. Open **3D View** to orbit, pan, zoom or change lighting. Choose **Plat Map** for a schematic neighborhood. Switch EN / SO for key English and Somali labels.
+6. Select a bottom metric for estimates, a five-year value scenario using your own price assumptions, and a verification checklist. Export a JSON snapshot, PNG render, SVG drawing or text prompt for an external tool.
+
+## Scope and privacy
+
+The app saves one project locally in this browser. Clearing site data removes it. JSON export is a snapshot only. Prompts are generated locally and never submitted automatically.
+
+The 3D model shows exterior massing. Room layouts are approximate area allocations, before circulation, staircases, shared services and wall thickness. Manual drawings do not change estimates. This is a concept tool. Have a local professional verify boundaries, access, structure, regulations and costs before building.
+
+The centered footprint respects minimum setbacks. Gate priority is south, west, north, east. The 3.6 m gate needs 5 m of clear depth for the parking bay. Wall counts use 400 × 200 mm nominal block faces and 5% waste.
+
+## Development
+
+Use Node.js 22 LTS or newer and npm. Run `npm ci` followed by `npm run dev` and open http://localhost:3000. No environment variables are required.
+
+- Next.js App Router, strict TypeScript, Tailwind CSS and Three.js
+- `app/` contains the workspace and styling
+- `components/` contains the gallery, room editor, SVG plan and WebGL viewport
+- `lib/` contains calculations, design presets, room allocation, model geometry and prompts
+- `types/land.ts` defines project data and defaults
+
+For production checks run `npm run build`, then `npm start -- -p 3150`. Run `npm test` in another terminal with Chrome installed. Vercel serves the production site from the private GitHub repository.
