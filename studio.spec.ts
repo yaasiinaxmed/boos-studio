@@ -22,7 +22,7 @@ test("studio", async ({ page }) => {
   await page.mouse.click(660, 380);
   await page.mouse.click(810, 460);
   await expect(page.locator(".plan g").last()).toContainText("m²");
-  await click("Plat Map");
+  await expect(page.getByText("Plat Map")).toHaveCount(0);
   await click("3D View");
   await click("Layers");
   await click("House");
@@ -55,7 +55,8 @@ test("land calculations and setback cap", () => {
 });
 test("view controls and exports", async ({ page }) => {
   await page.goto("http://localhost:3150");
-  await page.getByLabel("Camera").selectOption("Aerial");
+  await page.getByLabel("Camera").click();
+  await page.getByRole("option", { name: "Aerial" }).click();
   await page.getByTitle("Toggle lighting").click();
   await page.getByTitle("Export").click();
   const dl = page.waitForEvent("download");
@@ -95,7 +96,55 @@ test("choose apartments and edit bedroom count", async ({ page }) => {
   await page.getByLabel("Add Bedroom").click();
   await page.getByText("Show my 2D plan").click();
   await expect(page.locator(".plan").getByText("Bedroom")).toHaveCount(6);
-  await page.getByLabel("View floor").selectOption("8");
+  await page.getByLabel("View floor").click();
+  await page.getByRole("option", { name: "Floor 9" }).click();
   await page.getByText("AI prompt builder").click();
   await expect(page.locator("textarea")).toHaveValue(/18 in total.*3 Bedroom/);
+});
+test("custom menus and room editing", async ({ page }) => {
+  await page.goto("http://localhost:3150");
+  await expect(page.locator("header")).not.toContainText("Lot 1750");
+  await page.getByLabel("Floors", { exact: true }).click();
+  await page.getByRole("option", { name: "3 floors (G+2)" }).click();
+  await page.getByLabel("Exterior finish").click();
+  await page.getByRole("option", { name: "Slate & oak" }).click();
+  await page.getByText("2D Plan").click();
+  const room = page.locator(".plan [data-room]").first();
+  await room.click();
+  await page.getByLabel("Room name").fill("Family lounge");
+  await page.getByLabel("Use #ffd9d6").click();
+  await page.getByText("Save room").click();
+  await expect(room).toHaveAttribute("data-color", "#ffd9d6");
+  const b = (await room.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 55, {
+    steps: 6,
+  });
+  await page.mouse.up();
+  expect((await room.boundingBox())!.y).toBeGreaterThan(b.y + 40);
+  await page.getByLabel("View floor").click();
+  await page.getByRole("option", { name: "Floor 2" }).click();
+  await expect(page.getByText("Family lounge")).toHaveCount(0);
+  await page.reload();
+  await page.getByText("2D Plan").click();
+  await page.locator('[data-name="Family lounge"]').click();
+  await page.getByText("Delete room").click();
+  await expect(page.getByText("Family lounge")).toHaveCount(0);
+  await page.getByTitle("Undo").click();
+  await expect(page.getByText("Family lounge")).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByText("Room", { exact: true }).click();
+  const svg = (await page.locator(".plan").boundingBox())!;
+  await page.mouse.click(svg.x + 120, svg.y + 200);
+  await page.mouse.click(svg.x + 170, svg.y + 260);
+  await page.getByText("Select", { exact: true }).click();
+  const hand = page.locator('[data-index="0"]');
+  await hand.click();
+  await page.getByLabel("Room name").fill("Garden");
+  await page.getByText("Save room").click();
+  await expect(hand).toContainText("Garden");
+  await page.getByText("Erase", { exact: true }).click();
+  await hand.click();
+  await expect(hand).toHaveCount(0);
 });

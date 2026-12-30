@@ -11,8 +11,22 @@ export const layers = [
 ] as const;
 export type Layer = (typeof layers)[number];
 export type Point = [number, number];
-export type Drawing = { kind: "Wall" | "Room" | "Measure"; a: Point; b: Point };
+export type RoomEdit = {
+  name?: string;
+  color?: string;
+  x?: number;
+  z?: number;
+  removed?: boolean;
+};
+export type Drawing = {
+  name?: string;
+  color?: string;
+  kind: "Wall" | "Room" | "Measure";
+  a: Point;
+  b: Point;
+};
 export type Land = {
+  custom?: Record<string, RoomEdit>;
   style: number;
   rooms: number[];
   units: number;

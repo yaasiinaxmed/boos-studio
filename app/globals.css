@@ -72,7 +72,6 @@ strong {
   letter-spacing: -0.05em;
   white-space: nowrap;
 }
-.project,
 .lang {
   border-left: 1px solid var(--line);
   border-radius: 0;
@@ -80,21 +79,11 @@ strong {
   padding: 5px 16px;
   min-width: 0;
 }
-.project b,
-.project span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.project span,
 small {
   font-weight: 450;
   color: var(--muted);
 }
-.project span:before {
-  content: "·";
-  margin-right: 8px;
-}
+
 small {
   gap: 7px;
   font-size: 12px;
@@ -478,8 +467,7 @@ textarea {
 }
 @media (max-width: 1150px) {
   footer div,
-  small,
-  .project span {
+  small {
     display: none;
   }
   .hint {
@@ -518,10 +506,7 @@ textarea {
   .hint {
     display: none;
   }
-  .project {
-    margin-left: 5px;
-    padding: 5px;
-  }
+
   .views button,
   .builder button {
     padding: 8px;
@@ -549,7 +534,7 @@ textarea {
   strong svg {
     width: 25px;
   }
-  .project svg,
+
   header span,
   .lang svg {
     display: none;
@@ -718,5 +703,137 @@ textarea {
   }
   .planner svg:not(.lucide) {
     height: 130px;
+  }
+}
+.choice,
+.shade button.choice:not(h2 button) {
+  margin: 0;
+  width: auto;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.choice.wide {
+  width: 100%;
+  padding: 0 11px;
+}
+.choice[data-state="open"],
+.choice:focus-visible {
+  outline: 2px solid #5594ff;
+  color: var(--blue);
+}
+.choice[data-state="open"] svg {
+  transform: rotate(180deg);
+}
+.choice svg.lucide,
+.choices svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.choices {
+  z-index: 100;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 10px 34px #172c4d24;
+  min-width: max(150px, var(--radix-select-trigger-width));
+  max-height: min(315px, var(--radix-select-content-available-height));
+  overflow: hidden;
+}
+.choices svg {
+  margin: auto;
+}
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 11px;
+  cursor: pointer;
+  outline: none;
+  border-radius: 7px;
+  font-weight: 500;
+  color: #42516a;
+}
+.option[data-highlighted] {
+  background: #f1f5fb;
+}
+.option[data-state="checked"] {
+  color: #185bd8;
+  background: #eaf2ff;
+  font-weight: 650;
+}
+.float.camera,
+.float.floor {
+  padding: 5px;
+}
+.roomDialog {
+  margin: auto;
+  width: min(92vw, 400px);
+  border-radius: 16px;
+  padding: 22px;
+  color: #182438;
+}
+.roomDialog::backdrop {
+  background: #13284855;
+}
+.swatches {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.swatches button,
+.swatches input {
+  cursor: pointer;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.roomDialog p {
+  margin: 20px 0;
+}
+.roomDialog button:has(.lucide-trash-2) {
+  color: #bb3232;
+}
+.plan[data-tool="Select"] [data-room] {
+  cursor: grab;
+}
+.plan[data-tool="Select"] [data-room]:active {
+  cursor: grabbing;
+}
+.plan[data-tool="Select"] [data-room]:hover rect {
+  stroke: #2563eb;
+  stroke-width: 0.12;
+}
+.plan[data-tool="Erase"] [data-room]:hover rect {
+  stroke: #de3232;
+  stroke-width: 0.12;
+}
+@media (max-width: 490px) {
+  .builder button {
+    flex-direction: column;
+    min-width: 48px;
+  }
+  .builder .float {
+    justify-content: center;
+  }
+  .float.camera {
+    gap: 0;
+  }
+  .camera .choice {
+    gap: 4px;
+    padding: 5px;
+  }
+  .camera > svg {
+    display: none;
   }
 }

@@ -1,10 +1,10 @@
 "use client";
+import Choice from "@/components/Choice";
 import { useState, useCallback, useEffect, useRef } from "react";
 import {
   Box,
   Layers,
   SlidersHorizontal,
-  MapPin,
   Undo2,
   Redo2,
   CloudCheck,
@@ -14,7 +14,6 @@ import {
   House,
   BrickWall,
   ChevronDown,
-  Map,
   PenTool,
   Eye,
   EyeOff,
@@ -87,6 +86,7 @@ function Field({
     </label>
   );
 }
+const finishes = ["Ivory plaster & teak", "Sand stucco & teak", "Slate & oak"];
 export default function Page() {
   const [history, save] = useState([initial]),
     [idx, index] = useState(0),
@@ -162,12 +162,7 @@ export default function Page() {
           </svg>
           Boos Studio
         </strong>
-        <button className="project" onClick={() => open("Project")}>
-          <MapPin />
-          <b>{p.lot}</b>
-          <span>{p.location.split(",").slice(0, 2).join(",")}</span>
-          <Pencil size={14} />
-        </button>
+
         <div className="grow" />
         <small>
           <CloudCheck />
@@ -311,20 +306,19 @@ export default function Page() {
                   <ChevronDown />
                 </summary>
                 <label>{t("Floors", "Dabaq")}</label>
-                <select
-                  className="wide"
-                  aria-label="Floors"
-                  value={p.floors}
-                  onChange={(e) => edit({ floors: +e.target.value })}
-                >
-                  {Array.from({ length: p.style >= 4 ? 15 : 4 }, (_, i) => (
-                    <option key={i} value={i + 1}>
-                      {i
+                <Choice
+                  wide
+                  label="Floors"
+                  index={p.floors - 1}
+                  change={(i) => edit({ floors: i + 1 })}
+                  options={Array.from(
+                    { length: p.style >= 4 ? 15 : 4 },
+                    (_, i) =>
+                      i
                         ? i + 1 + " " + t("floors", "dabaq") + " (G+" + i + ")"
-                        : t("Ground floor only", "Hoose")}
-                    </option>
-                  ))}
-                </select>
+                        : t("Ground floor only", "Hoose"),
+                  )}
+                />
                 <label>
                   {t("Plot coverage", "Boqolkiiba dhismaha")}
                   <b>{p.coverage}%</b>
@@ -346,20 +340,13 @@ export default function Page() {
                   </p>
                 )}
                 <label>{t("Exterior finish", "Dusha guriga")}</label>
-                <select
-                  className="wide"
-                  aria-label="Exterior finish"
-                  value={p.material}
-                  onChange={(e) => edit({ material: e.target.value })}
-                >
-                  {[
-                    "Ivory plaster & teak",
-                    "Sand stucco & teak",
-                    "Slate & oak",
-                  ].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
+                <Choice
+                  wide
+                  label="Exterior finish"
+                  index={finishes.indexOf(p.material)}
+                  change={(i) => edit({ material: finishes[i] })}
+                  options={finishes}
+                />
               </details>
               <details open>
                 <summary>
@@ -427,7 +414,6 @@ export default function Page() {
             [
               ["3D View", Box],
               ["2D Plan", PenTool],
-              ["Plat Map", Map],
             ] as const
           ).map(([s, I], i) => (
             <button
@@ -441,7 +427,7 @@ export default function Page() {
           ))}
         </div>
         {view ? (
-          <Plan so={so} key={view} p={p} plat={view === 2} edit={edit} />
+          <Plan so={so} key={view} p={p} edit={edit} />
         ) : (
           <Scene
             {...{ p, angle, setAngle: aim, sun, report }}
@@ -536,6 +522,10 @@ export default function Page() {
               <>
                 <b>
                   {p.lot} · {p.location}
+                  <button onClick={() => open("Project")}>
+                    <Pencil />
+                    Edit project details
+                  </button>
                 </b>
                 <p>
                   {fmt(c.area)} m² ÷ 400 m² per boos = {+c.boos.toFixed(4)}{" "}

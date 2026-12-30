@@ -1,3 +1,4 @@
+import Choice from "@/components/Choice";
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -225,18 +226,15 @@ export default function Scene({
           </button>
         ))}
       </div>
-      <label className="float camera">
+      <div className="float camera">
         <Compass />
-        <select
-          aria-label="Camera"
-          value={angle}
-          onChange={(e) => setAngle(e.target.value)}
-        >
-          {angles.map((a) => (
-            <option key={a}>{a}</option>
-          ))}
-        </select>
-      </label>
+        <Choice
+          label="Camera"
+          options={angles}
+          index={angles.indexOf(angle)}
+          change={(i) => setAngle(angles[i])}
+        />
+      </div>
       <span className="hint">
         Drag to orbit　·　Right-drag to pan　·　Scroll to zoom
       </span>

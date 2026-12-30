@@ -10,6 +10,7 @@ ${p.style >= 4 ? p.units + " apartments per floor, " + p.units * p.floors + " in
     .map((n, i) => n + " " + names[i])
     .filter((v) => !v.startsWith("0 "))
     .join(", ")}.
+${Object.keys(p.custom ?? {}).length ? "Room template overrides (zero-based floor-unit-type-occurrence, types " + names.join(", ") + ", x east, z south in metres): " + JSON.stringify(p.custom) : ""}
 Coordinates in metres from NW corner, east then south. Ground-level added partitions 0.15 m thick × 2.8 m high (rooms are rectangles, ignore measure annotations) ${JSON.stringify(p.drawings)}.
 Visible layers exclude ${p.hidden.join(", ") || "none"}. ${sun ? "Warm sunlight" : "Twilight"}. Camera ${angle} (front faces south). ${mesh ? "Include orthographic south, east, west, north, aerial and southwest overview cameras. Preserve dimensions and align all elements to the ground plane." : ""}`;
 }

@@ -96,6 +96,7 @@ export function layout(p: Land, level: number) {
   const { h, d, x, z } = calc(p),
     apt = p.style >= 4;
   const cells: {
+    key: string;
     x: number;
     z: number;
     w: number;
@@ -119,6 +120,7 @@ export function layout(p: Land, level: number) {
     Math.min(types.length, Math.round(Math.sqrt((types.length * d) / width))),
   );
   for (let unit = 0; unit < p.units; unit++) {
+    const seen = Array<number>(names.length).fill(0);
     for (let r = 0; r < rows; r++) {
       const row = types.slice(
         Math.floor((r * types.length) / rows),
@@ -129,14 +131,24 @@ export function layout(p: Land, level: number) {
       let left = x + unit * width;
       for (const type of row) {
         const w = (width * size(type)) / total;
-        cells.push({
-          x: left,
-          z: z + (d * (rows - r - 1)) / rows,
-          w,
-          d: d / rows,
-          type,
-          unit,
-        });
+        const key = [level, unit, type, seen[type]++].join("-");
+        const custom = p.custom?.[key];
+        if (!custom?.removed)
+          cells.push({
+            key,
+            x: Math.max(0, Math.min(p.length - w, custom?.x ?? left)),
+            z: Math.max(
+              0,
+              Math.min(
+                p.width - d / rows,
+                custom?.z ?? z + (d * (rows - r - 1)) / rows,
+              ),
+            ),
+            w,
+            d: d / rows,
+            type,
+            unit,
+          });
         left += w;
       }
     }

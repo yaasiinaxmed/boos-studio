@@ -1,6 +1,8 @@
+import { RoomAreas } from "./RoomEditor";
+import Choice from "@/components/Choice";
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { designs, names, colors, somali, layout, preset } from "@/lib/designs";
+import { designs, names, colors, somali, preset } from "@/lib/designs";
 import { calc, fmt } from "@/lib/calc";
 import type { Land } from "@/types/land";
 type Props = { p: Land; so: boolean; apply: (v: Partial<Land>) => void };
@@ -20,6 +22,7 @@ export function Gallery({ p, apply, so }: Props) {
                     onClick={() =>
                       apply({
                         ...preset(j),
+                        custom: {},
                         hidden: p.hidden.filter((l) => l !== "House"),
                       })
                     }
@@ -36,8 +39,8 @@ export function Gallery({ p, apply, so }: Props) {
         </div>
       ))}
       <p>
-        Choose a starting design. This resets floors and room counts. Your land
-        and drawings stay in place.
+        Choose a starting design. This resets floors and generated room edits.
+        Your land and drawings stay in place.
       </p>
     </>
   );
@@ -54,38 +57,7 @@ export function Rooms({
   const c = calc(p);
   return (
     <g pointerEvents="none">
-      {layout(p, level).map(({ x, z, w, d, type }, i) => {
-        const label = (so ? somali : names)[type],
-          size = Math.min(
-            w / (label.length * 0.64 + 1),
-            d * 0.26,
-            Math.max(p.length, p.width) / 44,
-          );
-        return (
-          <g key={i}>
-            <rect
-              x={x}
-              y={z}
-              width={w}
-              height={d}
-              fill={colors[type]}
-              stroke="#456078"
-              strokeWidth=".065"
-            />
-            <text
-              x={x + w / 2}
-              y={z + d / 2 - size * 0.12}
-              fontSize={size}
-              fontWeight="600"
-            >
-              {label}
-            </text>
-            <text x={x + w / 2} y={z + d / 2 + size} fontSize={size * 0.82}>
-              {fmt(w * d)} m²
-            </text>
-          </g>
-        );
-      })}
+      <RoomAreas p={p} level={level} so={so} preview />
       {Array.from({ length: p.units - 1 }, (_, i) => (
         <path
           key={i}
@@ -107,17 +79,14 @@ export function Level({
   set: (i: number) => void;
 }) {
   return (
-    <select
-      aria-label="View floor"
-      value={level}
-      onChange={(e) => set(+e.target.value)}
-    >
-      {Array.from({ length: p.floors }, (_, i) => (
-        <option value={i} key={i}>
-          {i ? "Floor " + (i + 1) : "Ground floor"}
-        </option>
-      ))}
-    </select>
+    <Choice
+      label="View floor"
+      index={level}
+      change={set}
+      options={Array.from({ length: p.floors }, (_, i) =>
+        i ? "Floor " + (i + 1) : "Ground floor",
+      )}
+    />
   );
 }
 export function Planner({ p, apply, so }: Props) {
