@@ -48,10 +48,6 @@ test("land calculations and setback cap", () => {
   });
   expect(calc(initial).foot).toBeCloseTo(120);
   expect(calc({ ...initial, coverage: 95 }).foot).toBe(136);
-  expect(calc({ ...initial, price: 100, low: 0, high: 10 })).toMatchObject({
-    low: 30000,
-    high: 48315,
-  });
 });
 test("view controls and exports", async ({ page }) => {
   await page.goto("http://localhost:3150");
@@ -339,4 +335,22 @@ test("installable shell, portfolio and offline editing", async ({
   await page.getByText("Palm villa").click();
   await page.getByText("2D Plan").click();
   await expect(page.locator("[data-room]").first()).toBeVisible();
+});
+
+test("plot metrics are read-only and project details remain editable", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:3150");
+  await expect(page.locator("footer .metric")).toHaveCount(5);
+  await expect(page.locator("footer button")).toHaveCount(0);
+  await expect(page.getByText(/Land analysis|Falanqaynta dhulka/i)).toHaveCount(
+    0,
+  );
+  await page.getByText("Plot area", { exact: false }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByText("Edit project details").click();
+  await page.getByLabel("Lot", { exact: true }).fill("Lot 42");
+  await page.getByText("Save project details").click();
+  await page.getByText("AI prompt builder").click();
+  await expect(page.locator("textarea")).toHaveValue(/Lot 42/);
 });

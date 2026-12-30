@@ -20,7 +20,6 @@ import {
   X,
   Copy,
   Scan,
-  ChartNoAxesCombined,
   LandPlot,
   Languages,
   Pencil,
@@ -320,6 +319,10 @@ export default function Page() {
                     </button>
                   ))}
                 </div>
+                <button className="editProject" onClick={() => open("Project")}>
+                  <Pencil />
+                  {t("Edit project details", "Wax ka beddel mashruuca")}
+                </button>
               </details>
               <details open>
                 <summary>
@@ -431,10 +434,6 @@ export default function Page() {
               </details>
             </>
           )}
-          <button className="analysis" onClick={() => open("Land analysis")}>
-            <ChartNoAxesCombined />
-            {t("Land analysis", "Falanqaynta dhulka")}
-          </button>
         </div>
         <div className="bottom">
           <button
@@ -497,7 +496,7 @@ export default function Page() {
       </article>
       <footer>
         {stats.map(([I, title, v, u]) => (
-          <button key={title} onClick={() => open("Land analysis")}>
+          <div className="metric" key={title}>
             <div>
               <I />
             </div>
@@ -507,7 +506,7 @@ export default function Page() {
                 {v} <em>{u}</em>
               </b>
             </span>
-          </button>
+          </div>
         ))}
       </footer>
       {modal && (
@@ -578,92 +577,12 @@ export default function Page() {
                 </label>
                 <button className="primary">Save project details</button>
               </form>
-            ) : modal === "Land analysis" ? (
-              <>
-                <b>
-                  {p.lot} · {p.location}
-                  <button onClick={() => open("Project")}>
-                    <Pencil />
-                    Edit project details
-                  </button>
-                </b>
-                <p>
-                  {fmt(c.area)} m² ÷ 400 m² per boos = {+c.boos.toFixed(4)}{" "}
-                  boos. {fmt(c.gross)} m² gross floor area.{" "}
-                  {fmt(c.area - c.foot)} m² yard / Barxad.
-                </p>
-                <h3>Compound wall estimate</h3>
-                <p>
-                  {c.blocks} blocks for {fmt(c.wallLength)} m of wall assuming
-                  400 × 200 mm nominal faces, single thickness and 5% waste.{" "}
-                  {c.gate ? "Excludes a 3.6 m gate." : ""} Excludes pillars and
-                  foundations.
-                </p>
-                <h3>5-year land value scenario</h3>
-                <Field
-                  label="Current USD per m²"
-                  unit="$"
-                  max={1000000}
-                  value={p.price}
-                  change={(price) => edit({ price })}
-                />
-                <div className="pair">
-                  <Field
-                    label="Annual rate A"
-                    unit="%"
-                    min={-100}
-                    value={p.low}
-                    change={(low) => edit({ low })}
-                  />
-                  <Field
-                    label="Annual rate B"
-                    min={-100}
-                    unit="%"
-                    value={p.high}
-                    change={(high) => edit({ high })}
-                  />
-                </div>
-                <b>
-                  {p.price
-                    ? "$" +
-                      c.low.toLocaleString() +
-                      " – $" +
-                      c.high.toLocaleString()
-                    : "Enter your price to estimate"}
-                </b>
-                <p>
-                  User assumptions compounded annually. Example rates only. No
-                  market data, appraisal or legal advice.
-                </p>
-                <h3>Plot verification checklist</h3>
-                {[
-                  "Verify title and seller identity",
-                  "Check for disputes and encumbrances",
-                  "Confirm surveyed boundaries and road access",
-                  "Review permits, setbacks and utilities locally",
-                ].map((s) => (
-                  <label className="check" key={s}>
-                    <input
-                      type="checkbox"
-                      checked={p.checks.includes(s)}
-                      onChange={(e) =>
-                        edit({
-                          checks: e.target.checked
-                            ? [...p.checks, s]
-                            : p.checks.filter((q) => q !== s),
-                        })
-                      }
-                    />
-                    {s}
-                  </label>
-                ))}
-              </>
             ) : (
               <>
                 {modal === "Export" ? (
                   <>
                     <button
-                      className="analysis"
+                      className="exportAction"
                       onClick={() =>
                         download("plot.json", JSON.stringify(p, null, 2))
                       }
@@ -671,7 +590,7 @@ export default function Page() {
                       Download project JSON
                     </button>
                     <button
-                      className="analysis"
+                      className="exportAction"
                       onClick={() => {
                         if (view === 1) {
                           const svg = document
@@ -752,7 +671,7 @@ export default function Page() {
                   </>
                 )}
                 <button
-                  className="analysis"
+                  className="exportAction"
                   onClick={() =>
                     download(
                       "full-3d-setup.txt",

@@ -29,8 +29,6 @@ export function calc(p: Land) {
     walls.reduce((n, s) => n + (s === "North" || s === "South" ? l : w), 0) -
     (gate ? 3.6 : 0);
   const blocks = Math.ceil(((wallLength * p.height) / 0.08) * 1.05);
-  const value = (rate: number) =>
-    Math.round(area * p.price * (1 + rate / 100) ** 5);
   return {
     area,
     perimeter,
@@ -49,7 +47,5 @@ export function calc(p: Land) {
       h *
       d *
       (p.style === 8 ? p.floors - Math.max(0, p.floors - 5) * 0.25 : p.floors),
-    low: value(Math.min(p.low, p.high)),
-    high: value(Math.max(p.low, p.high)),
   };
 }

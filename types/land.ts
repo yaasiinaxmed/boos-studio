@@ -55,10 +55,6 @@ export type Land = {
   material: string;
   hidden: Layer[];
   drawings: Drawing[];
-  price: number;
-  low: number;
-  high: number;
-  checks: string[];
 };
 export const initial: Land = {
   style: 0,
@@ -76,10 +72,6 @@ export const initial: Land = {
   material: "Ivory plaster & teak",
   hidden: [],
   drawings: [],
-  price: 0,
-  low: 2,
-  high: 8,
-  checks: [],
 };
 export const angles = [
   "Perspective",

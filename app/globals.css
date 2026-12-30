@@ -213,7 +213,7 @@ input::-webkit-inner-spin-button {
   gap: 6px;
 }
 .row button,
-.analysis,
+.exportAction,
 .bottom button {
   border: 1px solid #dce2ea;
 }
@@ -263,7 +263,7 @@ input[type="range"]::-webkit-slider-thumb {
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
-.analysis {
+.exportAction {
   margin: 16px auto;
   width: calc(100% - 40px);
 }
@@ -383,7 +383,11 @@ footer {
   border-top: 1px solid var(--line);
   overflow: auto;
 }
-footer button {
+footer .metric {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 550;
   flex: 1;
   text-align: left;
   gap: 12px;
@@ -394,7 +398,7 @@ footer button {
   font-size: 12px;
   white-space: nowrap;
 }
-footer div {
+footer .metric > div {
   background: #edf4ff;
   color: var(--blue);
   padding: 11px;
@@ -458,15 +462,17 @@ textarea {
   height: 240px;
   line-height: 1.6;
 }
-.check {
-  display: flex;
-  gap: 9px;
+.editProject {
+  margin: 12px auto 0;
+  color: var(--blue);
+  font-size: 12px;
+  padding: 6px;
 }
 .phone {
   display: none;
 }
 @media (max-width: 1150px) {
-  footer div,
+  footer .metric > div,
   small {
     display: none;
   }
@@ -542,7 +548,7 @@ textarea {
   header .primary {
     padding: 9px;
   }
-  footer button {
+  footer .metric {
     min-width: 92px;
     font-size: 10px;
   }
