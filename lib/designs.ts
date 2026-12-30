@@ -144,7 +144,14 @@ export function preset(style: number) {
     style,
     floors: designs[style].floors,
     units: style === 8 ? 12 : apt ? 2 : 1,
-    rooms: apt ? [2, 1, 1, 1, 0, 0, 0, 0] : [3, 2, 1, 1, 1, 0, 0, 0],
+    rooms:
+      style === 8
+        ? [2, 2, 1, 1, 1, 0, 0, 0]
+        : style === 11
+          ? [3, 2, 1, 1, 1, 1, 1, 0]
+          : apt
+            ? [2, 1, 1, 1, 0, 0, 0, 0]
+            : [3, 2, 1, 1, 1, 0, 0, 0],
     material:
       style === 11
         ? "Limestone & dark timber"
@@ -252,17 +259,21 @@ function hallWidth(p: Land, level: number, unit: number, width: number) {
 export function roomCounts(p: Land, level: number, unit: number) {
   const override = p.plans?.[level + "-" + unit]?.rooms;
   if (override || apartment(p.style)) return override ?? p.rooms;
-  const list = ordered(p.rooms);
+  const list = ordered(p.rooms, p.style);
   const items = list.slice(
     Math.ceil((level * list.length) / p.floors),
     Math.ceil(((level + 1) * list.length) / p.floors),
   );
   return p.rooms.map((_, type) => items.filter((t) => t === type).length);
 }
-function ordered(counts: number[]) {
-  return [3, 2, 4, 1, 0, 6, 5, 7].flatMap((i) =>
-    Array<number>(counts[i]).fill(i),
-  );
+function ordered(counts: number[], style: number) {
+  const order =
+    style === 11
+      ? [3, 5, 4, 2, 1, 6, 0, 7]
+      : style === 8
+        ? [3, 4, 2, 0, 1, 5, 6, 7]
+        : [3, 2, 4, 1, 0, 6, 5, 7];
+  return order.flatMap((i) => Array<number>(counts[i]).fill(i));
 }
 
 export function floorPlan(p: Land, level: number) {
@@ -281,7 +292,7 @@ export function floorPlan(p: Land, level: number) {
     unit: number;
   }[] = [];
   for (const [unit, box] of units.entries()) {
-    const types = ordered(roomCounts(p, level, unit));
+    const types = ordered(roomCounts(p, level, unit), p.style);
     const { x, z, w, d } = box;
     const hall = types.length ? hallWidth(p, level, unit, w) : w;
     const width = w - hall;

@@ -1,3 +1,4 @@
+import { furnish } from "./furniture";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { edge, type Space as Room } from "./spaces";
@@ -5,9 +6,7 @@ export { floorRooms } from "./spaces";
 export function interior(rooms: Room[], level: number) {
   const parts: T.BufferGeometry[] = [],
     walls: number[][] = [];
-  const oak = "#925b38",
-    trim = "#fff9ef",
-    brass = "#c49557",
+  const trim = "#fff9ef",
     dark = "#2d3943";
   function box(
     x: number,
@@ -17,11 +16,16 @@ export function interior(rooms: Room[], level: number) {
     h: number,
     d: number,
     color: string,
+    round = false,
   ) {
-    const g = new T.BoxGeometry(w, h, d).toNonIndexed();
+    const g = (
+      round
+        ? new T.CylinderGeometry(w / 2, w / 2, h, 28)
+        : new T.BoxGeometry(w, h, d)
+    ).toNonIndexed();
     g.deleteAttribute("uv");
     const rgb = new T.Color(color),
-      data = new Float32Array(108);
+      data = new Float32Array(g.attributes.position.count * 3);
     if (color === "#a9d9f2" || color === "#fffde7") rgb.multiplyScalar(2.3);
     for (let i = 0; i < data.length; i += 3) {
       const top = g.attributes.position.getY(i / 3) > 0;
@@ -34,20 +38,52 @@ export function interior(rooms: Room[], level: number) {
     parts.push(g.translate(x, y, z));
   }
   for (const room of rooms) {
-    const { x, z, w, d, type, color } = room,
+    const { x, z, w, d } = room,
       X = x + w / 2,
       Z = z + d / 2;
-    const shade =
-      "#" +
-      new T.Color(color).lerp(new T.Color("#fff7ea"), 0.65).getHexString();
-    box(X, -0.06, Z, w, 0.12, d, "#ded2be");
+    const {
+      wood: oak,
+      metal: brass,
+      wall: shade,
+      look,
+      floor,
+      floorColor,
+    } = room.decor;
+    box(X, -0.06, Z, w, 0.12, d, floorColor);
     box(X, 3.05, Z, w, 0.1, d, trim);
-    for (let i = 0.7; i < w; i += 0.7)
-      box(x + i, 0.001, Z, 0.006, 0.002, d, "#bbaa98");
-    for (let i = 0.7; i < d; i += 0.7)
-      box(X, 0.001, z + i, w, 0.002, 0.006, "#bbaa98");
-    box(X, 2.97, Z, 0.34, 0.05, 0.34, brass);
-    box(X, 2.91, Z, 0.29, 0.09, 0.29, "#fffde7");
+    const grout =
+      "#" + new T.Color(floorColor).multiplyScalar(0.62).getHexString();
+    const pitch = floor === "Oak" ? 0.23 : floor === "Stone" ? 1.32 : 0.68;
+    for (let i = pitch; i < w; i += pitch)
+      box(x + i, 0.001, Z, 0.009, 0.002, d, grout);
+    if (floor === "Oak") {
+      for (let i = 0; i < w; i += pitch) {
+        const span = Math.min(pitch, w - i);
+        if (Math.round(i / pitch) % 3 === 1)
+          box(
+            x + i + span / 2,
+            0.0005,
+            Z,
+            Math.max(0.001, span - 0.009),
+            0.0005,
+            d,
+            "#" + new T.Color(floorColor).multiplyScalar(0.85).getHexString(),
+          );
+        for (let j = 1 + (Math.round(i / pitch) % 3) * 0.76; j < d; j += 2.6)
+          box(x + i + span / 2, 0.002, z + j, span, 0.002, 0.009, grout);
+      }
+    } else
+      for (let i = pitch; i < d; i += pitch)
+        box(X, 0.001, z + i, w, 0.002, 0.009, grout);
+    if (look === "sky" || look === "loft") {
+      for (const side of [-1, 1]) {
+        box(X + side * w * 0.32, 2.98, Z, 0.14, 0.04, d * 0.78, oak);
+        box(X + side * w * 0.32, 2.95, Z, 0.066, 0.025, d * 0.76, "#fffde7");
+      }
+    } else {
+      box(X, 2.97, Z, 0.34, 0.05, 0.34, brass);
+      box(X, 2.91, Z, 0.29, 0.09, 0.29, "#fffde7");
+    }
     for (const axis of [0, 1])
       for (const side of [-1, 1]) {
         const { fixed, start, end, openings, exterior } = edge(
@@ -83,7 +119,13 @@ export function interior(rooms: Room[], level: number) {
           piece(t, 1.5, len, 3, 0.065, shade, 0.033);
           piece(t, 0.07, len, 0.14, 0.03, oak, 0.078);
           piece(t, 2.92, len, 0.16, 0.055, trim, 0.088);
-          piece(t, 2.826, len, 0.035, 0.04, "#c4b9aa", 0.08);
+          piece(t, 2.826, len, 0.035, 0.04, brass, 0.08);
+          if (look === "majlis") {
+            piece(t, 0.51, len, 0.91, 0.035, oak, 0.082);
+            piece(t, 1, len, 0.044, 0.05, brass, 0.095);
+            for (let j = a + 0.23; j < b - 0.1; j += 0.59)
+              piece(j, 0.53, 0.04, 0.81, 0.035, brass, 0.105);
+          }
           walls.push(axis ? [fixed, a, fixed, b] : [a, fixed, b, fixed]);
         }
         let cursor = start;
@@ -98,6 +140,42 @@ export function interior(rooms: Room[], level: number) {
         }
         solid(cursor, end);
         if (exterior && !room.kind && end - start > 1.25) {
+          if (look === "sky") {
+            const length = end - start - 0.28;
+            piece((start + end) / 2, 1.48, length, 2.59, 0.04, "#a9d9f2", 0.15);
+            const n = Math.ceil(length / 0.43);
+            for (let i = 0; i < n; i++) {
+              const t = start + 0.14 + (length * (i + 0.5)) / n,
+                h =
+                  0.32 +
+                  (0.54 + 0.39 * Math.cos(i * 8 + fixed)) *
+                    (level > 6 ? 0.6 : 1.18);
+              piece(
+                t,
+                0.19 + h / 2,
+                length / n,
+                h,
+                0.025,
+                i % 3 ? "#6888a2" : "#9ab2c1",
+                0.18,
+              );
+              for (let row = 0.32; row < h; row += 0.27)
+                piece(t, row, (length / n) * 0.55, 0.09, 0.02, "#d5e5f1", 0.21);
+            }
+            for (let i = 0; i <= n; i += 3)
+              piece(
+                start + 0.14 + (length * i) / n,
+                1.48,
+                0.055,
+                2.64,
+                0.055,
+                oak,
+                0.23,
+              );
+            for (const y of [0.21, 2.28, 2.77])
+              piece((start + end) / 2, y, length, 0.064, 0.055, oak, 0.23);
+            continue;
+          }
           const t = (start + end) / 2,
             len = Math.min(2.6, (end - start) * 0.65);
           piece(t, 1.65, len + 0.2, 1.74, 0.11, trim, 0.105);
@@ -201,52 +279,12 @@ export function interior(rooms: Room[], level: number) {
         }
       continue;
     }
-    const before = parts.length;
-    if (w > 2.5 && d > 2.6) {
-      const a = x + 0.72,
-        b = z + 0.56;
-      if (type === 0 || type === 6) {
-        box(a, 0.23, z + 1.12, 1.11, 0.42, 1.95, oak);
-        box(a, 0.53, z + 1.12, 1.08, 0.2, 1.94, trim);
-        box(a, 0.65, z + 1.4, 1.09, 0.09, 1.37, "#628597");
-        box(a, 0.7, b - 0.12, 0.78, 0.18, 0.39, trim);
-      } else if (type === 3) {
-        box(a, 0.29, b, 1.12, 0.48, 0.76, "#627e76");
-        box(a, 0.74, b - 0.34, 1.12, 0.49, 0.16, "#57726e");
-        box(a, 0.55, b, 0.98, 0.14, 0.61, "#93aaa0");
-        box(a - 0.27, 0.73, b, 0.35, 0.32, 0.19, brass);
-        box(X, 0.012, Z, w * 0.46, 0.015, d * 0.38, "#a67859");
-        box(X, 0.023, Z, w * 0.46 - 0.12, 0.01, d * 0.38 - 0.12, "#e0cdb3");
-        if (w > 4 && d > 4) {
-          for (let i = 1; i < 3; i++) {
-            box(a + i * 1.08, 0.29, b, 1.08, 0.48, 0.76, "#627e76");
-            box(a + i * 1.08, 0.74, b - 0.34, 1.08, 0.49, 0.16, "#57726e");
-            box(a + i * 1.08, 0.55, b, 1.06, 0.14, 0.61, "#93aaa0");
-          }
-          box(a + 2.5, 0.73, b, 0.35, 0.32, 0.19, brass);
-          for (const j of [-0.57, 0.57])
-            for (const s of [-0.24, 0.24])
-              box(X + j, 0.22, Z + s, 0.05, 0.4, 0.05, dark);
-          box(X, 0.45, Z, 1.38, 0.08, 0.69, oak);
-          box(X + 0.22, 0.52, Z, 0.32, 0.06, 0.22, trim);
-          box(X + 0.19, 0.57, Z, 0.28, 0.04, 0.21, "#3a7773");
-        }
-      } else if (type === 2 || type === 1 || type === 7) {
-        box(a, 0.44, b, 1.08, 0.87, 0.64, oak);
-        box(a, 0.9, b, 1.13, 0.07, 0.68, trim);
-        box(a, 0.94, b, 0.62, 0.025, 0.39, dark);
-        box(a, 1.06, b - 0.21, 0.045, 0.27, 0.045, brass);
-        box(a, 1.19, b - 0.13, 0.05, 0.05, 0.2, brass);
-      } else {
-        box(a, 0.76, b, 1, 0.09, 0.66, oak);
-        for (const sx of [-0.42, 0.42])
-          for (const sz of [-0.25, 0.25])
-            box(a + sx, 0.36, b + sz, 0.055, 0.76, 0.055, dark);
-      }
-    }
-    if (room.row === 1)
-      for (const part of parts.slice(before))
-        part.rotateY(Math.PI).translate(2 * X, 0, 2 * Z);
+    furnish(
+      room,
+      box,
+      parts,
+      !edge(room, rooms, 0, room.row === 1 ? 1 : -1).exterior,
+    );
   }
   const mesh = new T.Mesh(
     mergeGeometries(parts),

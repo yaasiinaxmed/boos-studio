@@ -528,3 +528,45 @@ test("custom door width and position change both wall collision and plan opening
   mesh.geometry.dispose();
   mesh.material.dispose();
 });
+test("Villa and Dahab have different furnished rooms and scoped overrides", () => {
+  const tower = { ...initial, ...preset(8), ...sitePreset(initial, 8) };
+  const villa = { ...initial, ...preset(11) };
+  expect(floorRooms(tower, 0, false)[0].decor.furniture).toBe("Media lounge");
+  expect(floorRooms(villa, 0, false)[0].decor.furniture).toBe("Majlis");
+  const p = {
+    ...tower,
+    interiors: {
+      all: { suite: 1 },
+      "floor-1": { suite: 8 },
+      "unit-1-0": { suite: 11 },
+      "1-0-3-0": { wall: "#334455" },
+    },
+  };
+  const rooms = floorRooms(p, 1, false);
+  expect(rooms[0].decor).toMatchObject({ wall: "#334455", suite: 11 });
+  expect(rooms[1].decor.wall).not.toBe("#334455");
+  expect(rooms.find((r) => r.unit === 1)?.decor.suite).toBe(8);
+  expect(floorRooms(p, 0, false)[0].decor.suite).toBe(1);
+});
+test("design furniture and materials in the current room", async ({ page }) => {
+  await page.goto("http://localhost:3150");
+  await page.getByText("Choose a design").click();
+  await page.getByText("Villa Somalia", { exact: true }).click();
+  await page.getByText("Walk inside").click();
+  const panel = page.getByLabel("Design interior");
+  await panel.click();
+  const furniture = page.getByLabel("Furniture", { exact: true });
+  await expect(furniture).toContainText("Majlis");
+  await furniture.click();
+  await page.getByRole("option", { name: "Office", exact: true }).click();
+  await page.getByLabel("Interior wall", { exact: true }).fill("#667799");
+  await page.reload();
+  await page.getByText("Walk inside").click();
+  await panel.click();
+  await expect(furniture).toContainText("Office");
+  await expect(page.getByLabel("Interior wall", { exact: true })).toHaveValue(
+    "#667799",
+  );
+  await page.getByText("Reset selection").click();
+  await expect(furniture).toContainText("Majlis");
+});

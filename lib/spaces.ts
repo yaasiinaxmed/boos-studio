@@ -1,3 +1,4 @@
+import { decor } from "./decor";
 import type { Passage, Rect } from "./designs";
 import type { Land } from "@/types/land";
 import { floorPlan, names, somali, colors } from "./designs";
@@ -6,6 +7,7 @@ export function floorRooms(p: Land, level: number, so: boolean) {
   const { cells, passages } = floorPlan(p, level);
   const rooms: Space[] = cells.map((r) => ({
     ...r,
+    decor: decor(p, level, r.unit, r.key, r.type),
     doorWidth: p.custom?.[r.key]?.doorWidth,
     doorPosition: p.custom?.[r.key]?.doorPosition,
     name: p.custom?.[r.key]?.name || (so ? somali : names)[r.type],
@@ -14,6 +16,7 @@ export function floorRooms(p: Land, level: number, so: boolean) {
   for (const r of passages)
     rooms.push({
       ...r,
+      decor: decor(p, level, r.unit, r.key, -2),
       type: -2,
       name: labels[r.kind][so ? 1 : 0],
       color:
@@ -33,6 +36,7 @@ export function floorRooms(p: Land, level: number, so: boolean) {
           d: Math.abs(a[1] - b[1]),
           key: "manual-" + i,
 
+          decor: decor(p, level, -1, "manual-" + i, -1),
           type: -1,
           unit: -1,
           name: name || (so ? "Qol" : "Room"),
@@ -49,6 +53,7 @@ const labels = {
   stairs: ["Stairs", "Jaranjaro"],
 };
 export type Space = Rect & {
+  decor: ReturnType<typeof decor>;
   doorWidth?: number;
   doorPosition?: number;
   key: string;

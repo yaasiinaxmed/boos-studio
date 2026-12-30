@@ -36,6 +36,7 @@ export function Gallery({ p, apply, so }: Props) {
                         ...sitePreset(p, j),
                         finish: {},
                         cladding: j === 11 ? 1 : 0,
+                        interiors: {},
                         custom: {},
                         plans: {},
                         access: undefined,

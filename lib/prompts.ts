@@ -1,3 +1,4 @@
+import { suites } from "./decor";
 import { finishes, cladding } from "./finishes";
 import { accessType, apartment, designs, names } from "./designs";
 import { calc } from "./calc";
@@ -11,6 +12,7 @@ ${apartment(p.style) ? p.units + " apartments per floor, " + p.units * p.floors 
     .map((n, i) => n + " " + names[i])
     .filter((v) => !v.startsWith("0 "))
     .join(", ")}.
+Interior design: ${suites[p.style][0]}. ${Object.keys(p.interiors ?? {}).length ? "Overrides by scope (zero-based indices): " + JSON.stringify(Object.fromEntries(Object.entries(p.interiors ?? {}).map(([key, v]) => [key, { ...v, suite: v.suite === undefined ? undefined : suites[v.suite][0] }]))) : ""}
 Default hall width ${p.hallWidth ?? 1.35} m, shared corridor target ${p.corridorWidth ?? 1.65} m, adjusted to fit. ${Object.keys(p.plans ?? {}).length ? "Local overrides by zero-based floor-unit, room counts in order " + names.join(", ") + ": " + JSON.stringify(p.plans) : ""}
 Reserve a private hall with doors to every room. ${apartment(p.style) ? "Provide shared corridors with a separate entrance into each apartment." : ""} ${accessType(p) !== "none" ? "Align the " + (accessType(p) === "lift" ? "elevator" : "stairs") + " at the southeast landing across floors." : "No stairs or elevator."}
 ${Object.keys(p.custom ?? {}).length ? "Room template overrides (zero-based floor-unit-type-occurrence, types " + names.join(", ") + ", x east, z south in metres): " + JSON.stringify(p.custom) : ""}

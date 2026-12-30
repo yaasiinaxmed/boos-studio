@@ -1138,3 +1138,22 @@ header .roomDialog b {
   border:0;
 }
 .roomDialog {max-height:92dvh;overflow:auto}
+.decorPanel {
+ position:absolute;z-index:15;right:16px;top:18px;
+ width:238px;max-height:calc(100% - 36px);overflow:auto;
+ background:white;padding:14px 16px;border:1px solid var(--line);
+ border-radius:14px;box-shadow:0 8px 30px #12234122;font-size:14px;
+}
+.decorPanel label{margin:12px 0 4px}
+.decorPanel .wide{margin-top:0}
+.decorPanel>button{font-size:12px;color:var(--blue);width:100%;margin-top:10px}
+.decorPanel p{font-size:12px;color:#60738b;margin:10px 0}
+.paletteGrid {display:grid;grid-template-columns:1fr 1fr}
+.paletteGrid label{display:flex;align-items:center;gap:6px}
+.paletteGrid input{width:32px;height:28px;padding:0;cursor:pointer}
+@media(max-width:1150px){
+.decorPanel{top:auto;bottom:6px;right:6px;max-height:55%;width:min(95%,315px)}
+}
+@media(max-width:540px){
+.travel button{font-size:11px;padding:7px 6px}
+}

@@ -1,3 +1,4 @@
+import InteriorPanel from "./InteriorPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as T from "three";
 import {
@@ -7,6 +8,7 @@ import {
   ArrowDown,
   LocateFixed,
   Pencil,
+  Paintbrush,
 } from "lucide-react";
 import { floorRooms, interior } from "@/lib/interior";
 import { Openings } from "./Blueprint";
@@ -31,6 +33,7 @@ export default function Walk({
   so: boolean;
   report: (a: string) => void;
 }) {
+  const [design, customize] = useState(false);
   const [editing, select] = useState<Area>();
   const resume = useRef("");
   const rooms = useMemo(() => floorRooms(p, level, so), [p, level, so]);
@@ -149,6 +152,13 @@ export default function Walk({
                 : 0.68),
       );
       yaw = r.w > r.d * 1.5 ? 0.75 : -0.48;
+      if (!r.kind) {
+        const flip = r.row === 1,
+          side = flip ? -1 : 1;
+        cam.position.x = r.x + r.w * (0.5 + side * 0.16);
+        cam.position.z = r.z + r.d * (flip ? 0.13 : 0.87);
+        yaw = (flip ? Math.PI : 0) + Math.atan2(0.16 * r.w, 0.58 * r.d);
+      }
       if (r.kind)
         yaw =
           r.kind === "corridor" && r.w > r.d
@@ -162,7 +172,7 @@ export default function Walk({
         yaw = 0;
       }
       if (r.kind === "hall") cam.position.z = r.z + r.d * 0.88;
-      pitch = -0.1;
+      pitch = r.kind ? -0.1 : -0.17;
       draw();
     };
     const previous = rooms.findIndex((r) => r.key === resume.current);
@@ -260,6 +270,7 @@ export default function Walk({
     }
     frame = requestAnimationFrame(tick);
     return () => {
+      if (!resume.current) resume.current = rooms[active]?.key ?? "";
       cancelAnimationFrame(frame);
       clear();
       ro.disconnect();
@@ -286,6 +297,17 @@ export default function Walk({
             edit(roomPatch(p, editing, v, balanced));
             select(undefined);
           }}
+        />
+      )}
+      {room && design && (
+        <InteriorPanel
+          key={room.key}
+          p={p}
+          room={room}
+          level={level}
+          edit={edit}
+          so={so}
+          close={() => customize(false)}
         />
       )}
       <div ref={host} className="walk" />
@@ -319,6 +341,14 @@ export default function Walk({
       </div>
       {(core >= 0 || hall >= 0) && (
         <div className="float travel">
+          <button
+            aria-label="Design interior"
+            className={design ? "active" : ""}
+            onClick={() => customize(!design)}
+          >
+            <Paintbrush />
+            {so ? "Qurxi" : "Design"}
+          </button>
           {hall >= 0 && index !== core && index !== landing && (
             <button
               className={index === hall ? "active" : ""}

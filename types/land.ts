@@ -32,6 +32,7 @@ export type Drawing = {
   b: Point;
 };
 export type Land = {
+  interiors?: Record<string, import("@/lib/decor").Decor>;
   access?: "stairs" | "lift" | "none";
   corridorWidth?: number;
   hallWidth?: number;

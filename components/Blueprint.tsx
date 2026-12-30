@@ -1,7 +1,19 @@
 import { doors, edge, type Space } from "@/lib/spaces";
 const ink = "#181e25";
 export function Fixture({ r }: { r: Space }) {
-  const { w, d, x, z, type } = r;
+  const { w, d, x, z } = r;
+  const type = {
+    "Living room": 3,
+    Majlis: 3,
+    "Media lounge": 3,
+    Bedroom: 0,
+    "Dining room": 4,
+    Office: 5,
+    Kitchen: 2,
+    Bathroom: 1,
+    Laundry: 7,
+    Empty: -1,
+  }[r.decor.furniture];
   if (type < 0) return null;
   const scale = Math.min(1, w * 0.24, d * 0.32);
   return (
@@ -12,7 +24,20 @@ export function Fixture({ r }: { r: Space }) {
       strokeWidth=".035"
       pointerEvents="none"
     >
-      {type === 0 || type === 6 ? (
+      {r.decor.furniture === "Media lounge" ? (
+        <>
+          <rect width="2.4" height=".42" />
+          <rect y="1" width=".6" height=".65" rx=".1" />
+          <rect x="1.8" y="1" width=".6" height=".65" rx=".1" />
+          <rect x=".8" y="1" width=".8" height=".58" />
+        </>
+      ) : r.decor.furniture === "Majlis" ? (
+        <>
+          <path d="M0 0H2.5V.65H.65V2.4H0Z" />
+          <circle cx="1.2" cy="1.38" r=".3" />
+          <circle cx="1.88" cy="1.38" r=".3" />
+        </>
+      ) : type === 0 || type === 6 ? (
         <>
           <rect width="1.55" height="2.05" rx=".05" />
           <rect x=".1" y=".1" width=".61" height=".37" rx=".08" />
