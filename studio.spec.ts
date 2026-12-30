@@ -369,3 +369,34 @@ test("Villa Somalia supports editable finishes and upstairs walkthrough", async 
   await page.getByRole("option", { name: "Floor 2", exact: true }).click();
   await expect(page.locator(".walk canvas")).toBeVisible();
 });
+test("custom floors validate, persist and reach the top apartment", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:3150");
+  await page.getByText("Choose a design").click();
+  await page.getByText("Ocean apartments").click();
+  const floors = page.getByLabel("Floors", { exact: true });
+  await floors.click();
+  await page.getByRole("option", { name: /Custom/ }).click();
+  const count = page.getByLabel(/Total floors/);
+  for (const n of ["0", "101", "2.5"]) {
+    await count.fill(n);
+    await count.press("Enter");
+    await expect(count).toBeVisible();
+  }
+  await count.fill("100");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(floors).toContainText("100 floors (G+99)");
+  await page.reload();
+  await expect(floors).toContainText("100 floors (G+99)");
+  await expect(page.locator("canvas")).toBeVisible();
+  for (const view of ["2D Plan", "Walk inside"]) {
+    await page.getByText(view, { exact: true }).click();
+    await page.getByLabel("View floor").click();
+    await page.getByRole("option", { name: "Floor 100", exact: true }).click();
+    await expect(page.getByLabel("View floor")).toContainText("Floor 100");
+  }
+  await floors.click();
+  await page.getByRole("option", { name: "3 floors (G+2)" }).click();
+  await expect(page.getByLabel("View floor")).toContainText("Floor 3");
+});

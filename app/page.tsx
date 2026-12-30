@@ -1,6 +1,7 @@
 "use client";
 import { LayerPanel } from "@/components/LayerPanel";
 import Install from "@/components/Install";
+import FloorCount from "@/components/FloorCount";
 import Choice from "@/components/Choice";
 import { useState, useCallback, useEffect, useRef } from "react";
 import {
@@ -335,21 +336,12 @@ export default function Page() {
                   {t("House design", "Naqshadda guriga")}
                   <ChevronDown />
                 </summary>
-                <label>{t("Floors", "Dabaq")}</label>
-                <Choice
-                  wide
-                  label="Floors"
-                  index={p.floors - 1}
-                  change={(i) => edit({ floors: i + 1 })}
-                  options={Array.from(
-                    {
-                      length: tower(p.style) ? 25 : apartment(p.style) ? 15 : 4,
-                    },
-                    (_, i) =>
-                      i
-                        ? i + 1 + " " + t("floors", "dabaq") + " (G+" + i + ")"
-                        : t("Ground floor only", "Hoose"),
-                  )}
+                <FloorCount
+                  key={p.style + "-" + p.floors}
+                  style={p.style}
+                  value={p.floors}
+                  so={so}
+                  change={(floors) => edit({ floors })}
                 />
                 <label>
                   {t("Plot coverage", "Boqolkiiba dhismaha")}

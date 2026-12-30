@@ -1100,3 +1100,25 @@ header .roomDialog b {
     margin: 0;
   }
 }
+.floorHeading, .floorEntry > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.floorHeading {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 520;
+  color: #536074;
+}
+.floorHeading button {
+  padding: 3px 0 3px 8px;
+  color: var(--blue);
+}
+.floorEntry label, .floorEntry input {
+  margin-top: 0;
+}
+.floorEntry button {
+  height: 38px;
+}
