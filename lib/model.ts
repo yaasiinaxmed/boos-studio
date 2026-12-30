@@ -1,3 +1,4 @@
+import { designs } from "./designs";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { calc } from "./calc";
@@ -120,7 +121,15 @@ export function model(p: Land, sun: boolean) {
       if (gate) {
         edge(3, H / 2, 0.13, 3.6, H, 0.12, dark);
         for (let j = 0.12; j < H; j += 0.17)
-          edge(3, j, 0.05, 3.48, 0.115, 0.04, wood);
+          edge(
+            3,
+            j,
+            0.05,
+            3.48,
+            0.115,
+            0.04,
+            p.style === 1 ? "#c6ced8" : p.style ? dark : wood,
+          );
         edge(3, H / 2, 0.02, 0.07, H, 0.04, dark);
         const depth = Math.min(5, c.clearance[side]);
         edge(3, 0.023, depth / 2, 3.1, 0.045, depth, "#c2c6c7");
@@ -182,86 +191,371 @@ export function model(p: Land, sun: boolean) {
     const trim = p.material.startsWith("Slate") ? "#c79968" : wood;
     const X = x + h / 2,
       Z = z + d / 2;
-    for (let i = 0; i < p.floors; i++) {
-      const Y = i * 3.2;
-      box(X, Y + 1.6, Z, h, 3.2, d, base);
-      box(X, Y + 3.12, Z, h + 0.36, 0.3, d + 0.36, white);
-      for (const s of [-1, 1]) {
-        for (const j of [-1, 1]) {
-          const A = X + j * h * 0.31,
-            B = Z + s * (d / 2 + 0.035);
-          box(A, Y + 1.49, B, h * 0.29, 2.48, 0.09, dark);
-          for (let k = -1; k <= 1; k++)
+    if (p.style !== 0) {
+      const style = p.style,
+        accent = designs[style].accent,
+        roof = 3.2 * p.floors,
+        front = z + d;
+      function balcony(a: number, y: number, w: number) {
+        box(
+          a,
+          y + 0.05,
+          front + 0.41,
+          w,
+          0.22,
+          0.94,
+          style === 5 ? accent : white,
+        );
+        for (let j = 0; j <= 10; j++)
+          box(
+            a + w * (j / 10 - 0.5),
+            y + 0.6,
+            front + 0.87,
+            0.035,
+            1,
+            0.035,
+            dark,
+          );
+        box(a, y + 1.1, front + 0.87, w, 0.055, 0.055, dark);
+        for (const s of [-1, 1])
+          box(a + (s * w) / 2, y + 1.1, front + 0.44, 0.05, 0.055, 0.88, dark);
+      }
+      for (let i = 0; i < p.floors; i++) {
+        const y = i * 3.2;
+        box(X, y + 1.6, Z, h, 3.2, d, base);
+        box(X, y + 3.1, Z, h + 0.26, 0.2, d + 0.26, style === 7 ? dark : white);
+        const bays = style >= 4 ? Math.max(4, p.units * 2) : 2,
+          b = h / bays;
+        for (let j = 0; j < bays; j++) {
+          const a = x + (j + 0.5) * b,
+            outer = j === 0 || j === bays - 1;
+          const patio =
+            i > 0 && style >= 4 && (outer || style === 5 || style === 6);
+          const tall = patio || (!i && style === 6);
+          const level = y + (tall ? 1.35 : 1.64),
+            height = tall ? 2.48 : 1.57;
+          const w = Math.min(b * 0.59, 2.35);
+          for (const s of [-1, 1]) {
+            const f = Z + (s * d) / 2;
+            if (
+              (style === 7 && !outer) ||
+              (style === 4 && outer) ||
+              (style === 6 && outer)
+            )
+              box(a, y + 1.54, f + s * 0.05, b * 0.95, 3.08, 0.13, accent);
             box(
-              A + k * h * 0.092,
-              Y + 1.49,
-              B + s * 0.055,
-              h * 0.085,
-              2.28,
-              0.03,
+              a,
+              level,
+              f + s * 0.14,
+              w + 0.23,
+              height + 0.24,
+              0.15,
+              style === 3 ? accent : white,
+            );
+            box(a, level, f + s * 0.225, w, height, 0.08, dark);
+            for (const side of [-1, 1])
+              box(
+                a + side * w * 0.245,
+                level,
+                f + s * 0.275,
+                w * 0.45,
+                height - 0.13,
+                0.04,
+                style === 5 && sun ? "#267aa4" : glass,
+              );
+            if (style === 1)
+              for (let n = -4; n <= 4; n++)
+                box(
+                  a + (w * n) / 10,
+                  level,
+                  f + s * 0.32,
+                  0.045,
+                  height,
+                  0.05,
+                  dark,
+                );
+          }
+          if (patio) balcony(a, y, b * 0.85);
+        }
+        for (const s of [-1, 1]) {
+          for (const j of [-1, 1]) {
+            box(
+              X + s * (h / 2 + 0.05),
+              y + 1.6,
+              Z + j * d * 0.25,
+              0.14,
+              1.94,
+              d * 0.24,
+              dark,
+            );
+            box(
+              X + s * (h / 2 + 0.14),
+              y + 1.6,
+              Z + j * d * 0.25,
+              0.05,
+              1.78,
+              d * 0.21,
               glass,
             );
-          const C = X + s * (h / 2 + 0.04),
-            D = Z + j * d * 0.26;
-          box(C, Y + 1.55, D, 0.1, 2.2, d * 0.32, dark);
-          for (let k of [-1, 1])
+          }
+          if (style >= 4)
             box(
-              C + s * 0.06,
-              Y + 1.55,
-              D + k * d * 0.077,
-              0.03,
-              2,
-              d * 0.14,
-              glass,
+              X + s * (h / 2 + 0.09),
+              y + 1.6,
+              Z,
+              0.27,
+              3.2,
+              d * 0.19,
+              style === 5 ? "#23729b" : accent,
+            );
+          if (style === 7)
+            for (let n = 0; n < 4; n++)
+              box(
+                X + s * (h * 0.48 - n * 0.12),
+                y + 1.6,
+                front + 0.98,
+                0.065,
+                3.2,
+                0.1,
+                "#dba44b",
+              );
+        }
+        if (style === 3 || style === 6)
+          box(X, y + 1.56, front + 0.1, h * 0.19, 3.12, 0.22, accent);
+        box(
+          X,
+          y + 1.24,
+          front + 0.25,
+          Math.min(1.5, h * 0.16),
+          2.46,
+          0.13,
+          i ? glass : dark,
+        );
+        if (i && style === 3) balcony(X, y, h * 0.31);
+      }
+      function hip(
+        a: number,
+        b: number,
+        w: number,
+        depth: number,
+        y: number,
+        rise: number,
+        col: string,
+      ) {
+        const u = w / 2,
+          v = depth / 2,
+          r = Math.max(0, u - v);
+        const points = [
+          -u,
+          0,
+          v,
+          u,
+          0,
+          v,
+          r,
+          rise,
+          0,
+          -u,
+          0,
+          v,
+          r,
+          rise,
+          0,
+          -r,
+          rise,
+          0,
+          u,
+          0,
+          v,
+          u,
+          0,
+          -v,
+          r,
+          rise,
+          0,
+          u,
+          0,
+          -v,
+          -u,
+          0,
+          -v,
+          -r,
+          rise,
+          0,
+          u,
+          0,
+          -v,
+          -r,
+          rise,
+          0,
+          r,
+          rise,
+          0,
+          -u,
+          0,
+          -v,
+          -u,
+          0,
+          v,
+          -r,
+          rise,
+          0,
+        ];
+        const geo = new T.BufferGeometry();
+        geo.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+        add(geo, col, a, y, b);
+        box(a, y - 0.08, b, w, 0.17, depth, col);
+      }
+      if (style === 2 || style === 3) {
+        const color = style === 2 ? accent : "#e9ca9d";
+        hip(
+          X,
+          Z,
+          h + 0.8,
+          d + 0.8,
+          roof + 0.15,
+          Math.min(d * 0.25, 2.6),
+          color,
+        );
+        const w = h * 0.27;
+        for (const s of [-1, 1])
+          box(
+            X + s * w * 0.41,
+            roof / 2,
+            front + 1,
+            0.34,
+            roof,
+            0.38,
+            style === 2 ? "#947965" : accent,
+          );
+        hip(X, front + 0.3, w + 1, 2.6, roof + 0.18, 1, color);
+        for (let j = 0; j < 3; j++)
+          box(
+            X,
+            0.08 + j * 0.15,
+            front + 0.8,
+            w + 0.6 - j * 0.2,
+            0.15,
+            2 - j * 0.33,
+            stone,
+          );
+      } else {
+        box(
+          X,
+          roof + 0.04,
+          Z,
+          h + 0.45,
+          0.22,
+          d + 0.45,
+          style === 7 ? dark : accent,
+        );
+        box(X, roof + 0.16, Z, h - 0.24, 0.05, d - 0.24, stone);
+        if (style === 4)
+          for (const j of [-1, 1]) {
+            for (const s of [-1, 1])
+              box(
+                X + j * h * 0.26 + s * h * 0.09,
+                roof + 0.9,
+                Z,
+                0.2,
+                1.65,
+                0.4,
+                accent,
+              );
+            box(
+              X + j * h * 0.26,
+              roof + 1.75,
+              Z,
+              h * 0.26,
+              0.18,
+              d * 0.55,
+              white,
+            );
+          }
+        if (style >= 5) box(X, roof + 0.8, Z, h * 0.28, 1.44, d * 0.35, white);
+      }
+    } else {
+      for (let i = 0; i < p.floors; i++) {
+        const Y = i * 3.2;
+        box(X, Y + 1.6, Z, h, 3.2, d, base);
+        box(X, Y + 3.12, Z, h + 0.36, 0.3, d + 0.36, white);
+        for (const s of [-1, 1]) {
+          for (const j of [-1, 1]) {
+            const A = X + j * h * 0.31,
+              B = Z + s * (d / 2 + 0.035);
+            box(A, Y + 1.49, B, h * 0.29, 2.48, 0.09, dark);
+            for (let k = -1; k <= 1; k++)
+              box(
+                A + k * h * 0.092,
+                Y + 1.49,
+                B + s * 0.055,
+                h * 0.085,
+                2.28,
+                0.03,
+                glass,
+              );
+            const C = X + s * (h / 2 + 0.04),
+              D = Z + j * d * 0.26;
+            box(C, Y + 1.55, D, 0.1, 2.2, d * 0.32, dark);
+            for (let k of [-1, 1])
+              box(
+                C + s * 0.06,
+                Y + 1.55,
+                D + k * d * 0.077,
+                0.03,
+                2,
+                d * 0.14,
+                glass,
+              );
+          }
+          box(X, Y + 1.52, Z + s * (d / 2 + 0.05), h * 0.19, 3.04, 0.12, trim);
+          for (let j = -6; j <= 6; j++)
+            box(
+              X + j * h * 0.014,
+              Y + 1.52,
+              Z + s * (d / 2 + 0.14),
+              h * 0.006,
+              3,
+              0.08,
+              "#754327",
             );
         }
-        box(X, Y + 1.52, Z + s * (d / 2 + 0.05), h * 0.19, 3.04, 0.12, trim);
-        for (let j = -6; j <= 6; j++)
-          box(
-            X + j * h * 0.014,
-            Y + 1.52,
-            Z + s * (d / 2 + 0.14),
-            h * 0.006,
-            3,
-            0.08,
-            "#754327",
-          );
+        box(
+          X,
+          Y + 1.38,
+          z + d + 0.21,
+          i ? h * 0.135 : h * 0.105,
+          2.7,
+          0.1,
+          i ? glass : dark,
+        );
+        if (!i) box(X + 0.32, 1.25, z + d + 0.3, 0.055, 1, 0.06, "#d2af74");
+        else {
+          box(X, Y + 0.08, z + d + 0.35, h * 0.92, 0.2, 0.85, white);
+          for (let j = -10; j <= 10; j++)
+            box(X + j * h * 0.045, Y + 0.62, z + d + 0.74, 0.04, 1, 0.04, dark);
+          for (const t of [0.35, 1.12])
+            box(X, Y + t, z + d + 0.74, h * 0.91, 0.055, 0.055, dark);
+        }
       }
-      box(
-        X,
-        Y + 1.38,
-        z + d + 0.21,
-        i ? h * 0.135 : h * 0.105,
-        2.7,
-        0.1,
-        i ? glass : dark,
-      );
-      if (!i) box(X + 0.32, 1.25, z + d + 0.3, 0.055, 1, 0.06, "#d2af74");
-      else {
-        box(X, Y + 0.08, z + d + 0.35, h * 0.92, 0.2, 0.85, white);
-        for (let j = -10; j <= 10; j++)
-          box(X + j * h * 0.045, Y + 0.62, z + d + 0.74, 0.04, 1, 0.04, dark);
-        for (const t of [0.35, 1.12])
-          box(X, Y + t, z + d + 0.74, h * 0.91, 0.055, 0.055, dark);
+      const roof = p.floors * 3.2;
+      box(X, roof + 0.1, Z, h, 0.12, d, "#c8c7bd");
+      for (const s of [-1, 1]) {
+        box(X, roof + 0.24, Z + s * (d / 2 - 0.1), h, 0.45, 0.2, white);
+        box(X + s * (h / 2 - 0.1), roof + 0.24, Z, 0.2, 0.45, d, white);
       }
+      box(X - h * 0.24, roof + 0.21, Z, h * 0.25, 0.15, d * 0.38, dark);
+      for (let i = -1; i <= 1; i++)
+        box(
+          X - h * 0.24 + i * h * 0.077,
+          roof + 0.3,
+          Z,
+          h * 0.07,
+          0.05,
+          d * 0.34,
+          "#456276",
+        );
     }
-    const roof = p.floors * 3.2;
-    box(X, roof + 0.1, Z, h, 0.12, d, "#c8c7bd");
-    for (const s of [-1, 1]) {
-      box(X, roof + 0.24, Z + s * (d / 2 - 0.1), h, 0.45, 0.2, white);
-      box(X + s * (h / 2 - 0.1), roof + 0.24, Z, 0.2, 0.45, d, white);
-    }
-    box(X - h * 0.24, roof + 0.21, Z, h * 0.25, 0.15, d * 0.38, dark);
-    for (let i = -1; i <= 1; i++)
-      box(
-        X - h * 0.24 + i * h * 0.077,
-        roof + 0.3,
-        Z,
-        h * 0.07,
-        0.05,
-        d * 0.34,
-        "#456276",
-      );
   }
   if (visible("Drawings"))
     for (const { kind, a, b } of p.drawings) {

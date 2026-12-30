@@ -2,6 +2,7 @@ export const sides = ["North", "East", "South", "West"] as const;
 export type Side = (typeof sides)[number];
 export const layers = [
   "House",
+  "Rooms",
   "Boundary",
   "Landscape",
   "Roads",
@@ -12,6 +13,9 @@ export type Layer = (typeof layers)[number];
 export type Point = [number, number];
 export type Drawing = { kind: "Wall" | "Room" | "Measure"; a: Point; b: Point };
 export type Land = {
+  style: number;
+  rooms: number[];
+  units: number;
   lot: string;
   location: string;
   length: number;
@@ -30,6 +34,9 @@ export type Land = {
   checks: string[];
 };
 export const initial: Land = {
+  style: 0,
+  rooms: [3, 2, 1, 1, 1, 0, 0, 0],
+  units: 1,
   lot: "Lot 1750",
   location: "Yaaqshiid District, Mogadishu, Somalia",
   length: 20,

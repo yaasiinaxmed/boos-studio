@@ -33,6 +33,8 @@ import { initial, layers, sides, type Land } from "@/types/land";
 import { calc, fmt } from "@/lib/calc";
 import { prompt } from "@/lib/prompts";
 import Scene from "@/components/Scene";
+import { Gallery, Planner } from "@/components/Planner";
+import { designs } from "@/lib/designs";
 import Plan from "@/components/Plan";
 function download(name: string, data: string) {
   const link = document.createElement("a");
@@ -107,7 +109,7 @@ export default function Page() {
   useEffect(() => {
     try {
       const data = localStorage.getItem("boos-v1");
-      if (data) save([JSON.parse(data)]);
+      if (data) save([{ ...initial, ...JSON.parse(data) }]);
       status(true);
     } catch {}
   }, []);
@@ -210,6 +212,26 @@ export default function Page() {
           </button>
         </div>
         <div className="scroll">
+          {!layer && (
+            <div className="quick">
+              <button onClick={() => open("Choose a design")}>
+                <img src={"/styles/" + p.style + ".webp"} alt="" />
+                <span>
+                  {t("Choose a design", "Dooro naqshad")}
+                  <b>{designs[p.style].name}</b>
+                </span>
+                <ChevronDown />
+              </button>
+              <button onClick={() => open("Plan rooms")}>
+                <House />
+                {t("Plan rooms", "Qorshee qolalka")}
+                <span>
+                  {p.rooms[0]} bed · {p.rooms[1]} bath
+                  {p.style >= 4 ? " / unit" : ""}
+                </span>
+              </button>
+            </div>
+          )}
           {layer ? (
             <section>
               {layers.map((l) => (
@@ -289,17 +311,20 @@ export default function Page() {
                   <ChevronDown />
                 </summary>
                 <label>{t("Floors", "Dabaq")}</label>
-                <div className="row">
-                  {["Ground", "G+1", "G+2", "G+3"].map((s, i) => (
-                    <button
-                      key={s}
-                      className={p.floors === i + 1 ? "chosen" : ""}
-                      onClick={() => edit({ floors: i + 1 })}
-                    >
-                      {i === 0 ? t(s, "Hoose") : s}
-                    </button>
+                <select
+                  className="wide"
+                  aria-label="Floors"
+                  value={p.floors}
+                  onChange={(e) => edit({ floors: +e.target.value })}
+                >
+                  {Array.from({ length: p.style >= 4 ? 15 : 4 }, (_, i) => (
+                    <option key={i} value={i + 1}>
+                      {i
+                        ? i + 1 + " " + t("floors", "dabaq") + " (G+" + i + ")"
+                        : t("Ground floor only", "Hoose")}
+                    </option>
                   ))}
-                </div>
+                </select>
                 <label>
                   {t("Plot coverage", "Boqolkiiba dhismaha")}
                   <b>{p.coverage}%</b>
@@ -393,6 +418,7 @@ export default function Page() {
             <Sparkles />
             {t("AI prompt builder", "Qoraalka AI")}
           </button>
+          <div className="credit">Developed by Yasin Ahmed</div>
         </div>
       </aside>
       <article className={sun || view ? "" : "night"}>
@@ -415,7 +441,7 @@ export default function Page() {
           ))}
         </div>
         {view ? (
-          <Plan key={view} p={p} plat={view === 2} edit={edit} />
+          <Plan so={so} key={view} p={p} plat={view === 2} edit={edit} />
         ) : (
           <Scene
             {...{ p, angle, setAngle: aim, sun, report }}
@@ -448,14 +474,43 @@ export default function Page() {
             if (e.key === "Escape") open("");
           }}
         >
-          <section role="dialog" aria-label={modal}>
+          <section
+            className={
+              ["Choose a design", "Plan rooms"].includes(modal) ? "big" : ""
+            }
+            role="dialog"
+            aria-label={modal}
+          >
             <h2>
               {modal}
               <button title="Close" autoFocus onClick={() => open("")}>
                 <X />
               </button>
             </h2>
-            {modal === "Project" ? (
+            {modal === "Choose a design" ? (
+              <Gallery
+                p={p}
+                so={so}
+                apply={(patch) => {
+                  edit(patch);
+                  aim("Perspective");
+                  show(0);
+                  open("");
+                  drawer(false);
+                }}
+              />
+            ) : modal === "Plan rooms" ? (
+              <Planner
+                p={p}
+                so={so}
+                apply={(patch) => {
+                  edit(patch);
+                  show(1);
+                  open("");
+                  drawer(false);
+                }}
+              />
+            ) : modal === "Project" ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();

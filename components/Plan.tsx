@@ -1,3 +1,4 @@
+import { Rooms, Level } from "./Planner";
 import { useState } from "react";
 import { calc, fmt } from "@/lib/calc";
 import { sides } from "@/types/land";
@@ -6,10 +7,12 @@ import { BrickWall, SquareDashed, Ruler, Eraser } from "lucide-react";
 export default function Plan({
   p,
   plat,
+  so,
   edit,
 }: {
   p: Land;
   plat: boolean;
+  so: boolean;
   edit: (patch: Partial<Land>) => void;
 }) {
   const [tool, choose] = useState<Drawing["kind"] | "Erase">("Wall"),
@@ -27,6 +30,8 @@ export default function Plan({
       Math.min(W, Math.max(0, Math.round(a.y * 4) / 4)),
     ];
   };
+  const [floor, setFloor] = useState(0),
+    level = Math.min(floor, p.floors - 1);
   const dims = !p.hidden.includes("Dimensions");
   const lot = (
     <rect
@@ -39,6 +44,11 @@ export default function Plan({
   );
   return (
     <>
+      {!plat && !p.hidden.includes("Rooms") && p.floors > 1 && (
+        <div className="float floor">
+          <Level p={p} level={level} set={setFloor} />
+        </div>
+      )}
       <svg
         letterSpacing="0"
         textRendering="geometricPrecision"
@@ -195,13 +205,17 @@ export default function Plan({
                   fill="#fff"
                   fillOpacity=".68"
                 />
-                <text
-                  x={c.x + c.h / 2}
-                  y={c.z + c.d / 2}
-                  fontSize={Math.min(k * 0.7, c.h / 12, c.d / 2)}
-                >
-                  {fmt(c.h)} × {fmt(c.d)} m
-                </text>
+                {!p.hidden.includes("Rooms") ? (
+                  <Rooms p={p} level={level} so={so} />
+                ) : (
+                  <text
+                    x={c.x + c.h / 2}
+                    y={c.z + c.d / 2}
+                    fontSize={Math.min(k * 0.7, c.h / 12, c.d / 2)}
+                  >
+                    {fmt(c.h)} × {fmt(c.d)} m
+                  </text>
+                )}
               </>
             )}
             {dims && (

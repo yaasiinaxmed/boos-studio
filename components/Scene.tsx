@@ -69,7 +69,7 @@ export default function Scene({
     orbit.zoomToCursor = true;
     const L = p.length,
       W = p.width,
-      m = Math.max(L, W),
+      m = Math.max(L, W, p.floors * 3.5),
       villa = model(p, sun);
     const light = new T.DirectionalLight(
       sun ? 0xffeed6 : 0xabcaff,
@@ -112,7 +112,7 @@ export default function Scene({
       [0, 0.14, -1],
       [0, 1, 0.0001],
     ];
-    orbit.target.set(-0.5, p.floors * 0.99, 0.5);
+    orbit.target.set(-0.5, p.floors * 1.52, 0.5);
     cam.position
       .set(...(dirs[angles.indexOf(angle)] as [number, number, number]))
       .normalize()
@@ -163,7 +163,7 @@ export default function Scene({
       const height = Math.max(
         (L + W) * 0.74 + 5,
         (((L + W) * 0.79 + 9) * h) / w,
-        p.floors * 4 + 18,
+        p.floors * 4.5 + 18,
       );
       cam.left = (-height * w) / h / 2;
       cam.right = -cam.left;

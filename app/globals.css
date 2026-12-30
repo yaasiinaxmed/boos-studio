@@ -592,3 +592,131 @@ textarea {
     left: 0;
   }
 }
+.quick {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.quick button {
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  border: 1px solid var(--line);
+  padding: 8px;
+  gap: 10px;
+}
+.quick img {
+  width: 62px;
+  height: 50px;
+  object-fit: contain;
+  background: #f1f5fb;
+  border-radius: 6px;
+}
+.quick span,
+.credit,
+.catalog span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.quick b {
+  display: block;
+  color: #182438;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.quick svg:last-child,
+.quick button + button span {
+  margin-left: auto;
+}
+.quick button + button {
+  margin-top: 8px;
+  color: var(--blue);
+  background: #f3f7ff;
+}
+.credit {
+  text-align: center;
+  margin-top: 9px;
+}
+.shade section.big {
+  width: min(820px, 95vw);
+}
+.catalog,
+.planner {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.shade .catalog button {
+  flex-direction: column;
+  border: 1px solid var(--line);
+  gap: 4px;
+  padding: 6px 4px 10px;
+}
+.catalog button[aria-pressed="true"] {
+  outline: 2px solid var(--blue);
+}
+.catalog img {
+  width: 100%;
+  aspect-ratio: 1.34;
+  object-fit: contain;
+  background: #f1f5fb;
+  border-radius: 5px;
+}
+.planner {
+  grid-template-columns: 0.9fr 1.15fr;
+  gap: 28px;
+}
+.planner svg:not(.lucide) {
+  width: 100%;
+  height: 200px;
+  margin: 16px 0;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 0;
+}
+.step i {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+}
+.shade .step button:not(h2 button) {
+  width: 30px;
+  height: 30px;
+  background: #edf4ff;
+  color: var(--blue);
+  margin: 0;
+}
+.shade .step button:first-of-type {
+  margin-left: auto;
+}
+.step b {
+  width: 20px;
+  text-align: center;
+}
+.floor {
+  left: 12px;
+  top: 22px;
+  padding: 10px;
+}
+@media (max-width: 1050px) {
+  .floor {
+    top: 80px;
+  }
+}
+@media (max-width: 670px) {
+  .catalog {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .planner {
+    grid-template-columns: 1fr;
+  }
+  .shade section.big {
+    padding: 15px;
+  }
+  .planner svg:not(.lucide) {
+    height: 130px;
+  }
+}
