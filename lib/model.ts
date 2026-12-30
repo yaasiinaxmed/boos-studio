@@ -68,14 +68,8 @@ export function model(p: Land, sun: boolean) {
   box(L / 2, -0.05, W / 2, L, 0.1, W, visible("Landscape") ? "#9bb774" : stone);
   let seed = 50;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  function tree(X: number, Z: number, size: number, ground = 0) {
-    add(
-      new T.CylinderGeometry(0.07, 0.14, size, 7),
-      "#785239",
-      X,
-      ground + size / 2,
-      Z,
-    );
+  function tree(X: number, Z: number, size: number) {
+    add(new T.CylinderGeometry(0.07, 0.14, size, 7), "#785239", X, size / 2, Z);
     if (p.style === 10 || p.style === 8 || p.style === 3) {
       for (let i = 0; i < 13; i++) {
         const points: number[] = [];
@@ -110,7 +104,7 @@ export function model(p: Land, sun: boolean) {
           frond,
           ["#337044", "#66833d", "#508447"][i % 3],
           X,
-          ground + size,
+          size,
           Z,
           i * 2.4,
         );
@@ -124,7 +118,7 @@ export function model(p: Land, sun: boolean) {
         new T.IcosahedronGeometry(size * (0.28 + rand() * 0.12), 0),
         ["#669342", "#84a84e", "#497943", "#a0b95d"][i % 4],
         X + Math.sin(a) * size * 0.32,
-        ground + size * (0.83 + t * 0.48),
+        size * (0.83 + t * 0.48),
         Z + Math.cos(a) * size * 0.32,
       );
     }
@@ -366,13 +360,6 @@ export function model(p: Land, sun: boolean) {
         plate(end * 3.2 + (upper ? 0.9 : 0.18), 0.06, 0, "@roof");
       }
       if (p.floors > podium) {
-        for (let j = 0; j < 7; j++)
-          tree(
-            x + h * (0.08 + j * 0.052),
-            z + d * 0.65,
-            2.2,
-            podium * 3.2 + 0.21,
-          );
         box(
           X + h * 0.25,
           p.floors * 3.2 + 1.65,
