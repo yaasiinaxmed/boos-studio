@@ -1,20 +1,15 @@
 {
   "name": "boos-studio",
   "version": "1.0.0",
-  "main": "index.js",
-  "directories": {
-    "lib": "lib"
-  },
   "scripts": {
     "test": "playwright test",
     "dev": "next dev",
     "build": "next build",
     "start": "next start"
   },
-  "keywords": [],
-  "author": "",
+  "author": "Yasin Ahmed (https://yasinahmed.xyz)",
   "license": "ISC",
-  "description": "",
+  "description": "Free, open-source 3D home design and 2D floor planning for Somali plots.",
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
     "@radix-ui/react-select": "^2.5.3",
@@ -34,5 +29,10 @@
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3"
+  },
+  "homepage": "https://boos.yasinahmed.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yaasiinaxmed/boos-studio.git"
   }
 }
